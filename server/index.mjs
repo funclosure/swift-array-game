@@ -158,7 +158,7 @@ async function handleNewLevel(req, res) {
   const topic = typeof p.topic === 'string' ? p.topic.trim().slice(0, 200) : '';
   const solved = (Array.isArray(p.solved) ? p.solved : []).slice(-12)
     .map((id) => findLevel(id)).filter(Boolean)
-    .map((l) => ({ title: l.title, code: typeof p.code?.[l.id] === 'string' ? p.code[l.id].slice(0, 4000) : '' }))
+    .map((l) => ({ title: l.title, kind: l.kind, code: typeof p.code?.[l.id] === 'string' ? p.code[l.id].slice(0, 4000) : '' }))
     .filter((s) => s.code);
   designing = true;
   try {

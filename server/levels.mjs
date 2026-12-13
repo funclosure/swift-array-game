@@ -5,6 +5,7 @@
 const defs = [
   {
     id: 'reverse',
+    kind: 'order',
     title: 'Mirror',
     goal: 'Return the array in reverse order.',
     inputs: [[3, 1, 4, 1, 5], [], [7], [1, 2]],
@@ -12,6 +13,7 @@ const defs = [
   },
   {
     id: 'double',
+    kind: 'map',
     title: 'Double up',
     goal: 'Multiply every element by 2.',
     inputs: [[1, 2, 3, 4], [], [-5, 0, 5], [100]],
@@ -19,6 +21,7 @@ const defs = [
   },
   {
     id: 'evens',
+    kind: 'filter',
     title: 'Evens only',
     goal: 'Keep only the even numbers, in their original order.',
     inputs: [[1, 2, 3, 4, 5, 6], [1, 3, 5], [], [-2, -1, 0, 1, 2]],
@@ -26,6 +29,7 @@ const defs = [
   },
   {
     id: 'rotate',
+    kind: 'order',
     title: 'Rotate left',
     goal: 'Move the first element to the end. Every other element shifts one place left.',
     inputs: [[1, 2, 3, 4, 5], [9], [], [4, 8]],
@@ -33,6 +37,7 @@ const defs = [
   },
   {
     id: 'dedupe',
+    kind: 'unique',
     title: 'No repeats',
     goal: 'Remove duplicates, keeping the first time each number appears.',
     inputs: [[3, 1, 3, 2, 1, 4], [], [5, 5, 5], [1, 2, 3]],
@@ -40,6 +45,7 @@ const defs = [
   },
   {
     id: 'running-sum',
+    kind: 'accumulate',
     title: 'Running total',
     goal: 'Replace each element with the sum of itself and everything before it.',
     inputs: [[1, 2, 3, 4], [5], [], [3, -3, 3, -3]],
@@ -50,6 +56,7 @@ const defs = [
   },
   {
     id: 'sort',
+    kind: 'order',
     title: 'Line up',
     goal: 'Sort the array in ascending order.',
     inputs: [[5, 2, 9, 1, 5, 6], [], [1], [3, -1, 2, -7, 0]],

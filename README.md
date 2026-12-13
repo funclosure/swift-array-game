@@ -49,3 +49,7 @@ On the Mac the editor checks style while you type (half a second after you stop)
 - **SwiftLint** (Homebrew, optional): a curated list of about 30 beginner-friendly rules (`for … where`, `isEmpty`, `contains`, `min()` over `sorted().first`, trailing closures, `+=`, avoiding `!`…), with friendlier wording in `server/lint.mjs`.
 
 Hints show as dotted underlines and purple line numbers, and in a bar under the editor (click a hint to jump to it). **Format** (or Ctrl+I) runs `swift-format format` and keeps Undo working.
+
+## Levels map
+
+The header shows one bar per level (green solved, white current, violet made by Claude), the current level, and ‹ › to step through. Clicking it opens **Your levels**: progress, a breakdown by challenge type (Reorder, Map, Filter, Accumulate, Sets, Pairs, Count), and every level on a path with its type and history: when you solved it and how many runs it took, how many tries so far, or "Up next". History is kept in the browser (`sag:history`). **A new level from Claude** lives at the bottom of the panel; Claude is told which types you've solved least and prefers those.

@@ -34,17 +34,6 @@ h1,h2,h3,p{margin:0}
 .top{background:var(--board);color:var(--board-ink);display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #2a2b33;position:relative;z-index:2}
 .brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:9px;white-space:nowrap}
 .brand svg{flex:none}
-.levels{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto}
-.levels::-webkit-scrollbar{display:none}
-.levels button{flex:none;height:40px;min-width:40px;padding:0 11px;border-radius:10px;border:1px solid #33343e;background:var(--board2);
-  color:var(--board-ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px}
-.levels button:hover{border-color:#555665}
-.levels button[aria-current=true]{background:var(--board-ink);color:var(--board);border-color:var(--board-ink)}
-.levels .n{font-family:var(--mono);opacity:.7}
-.levels .ok{color:#6fdc8c;font-weight:800}
-.levels button[aria-current=true] .ok{color:#1f7a3a}
-.levels .t{display:none}
-@media(min-width:1380px){.levels .t{display:inline}}
 .spacer{flex:1}
 .mode{color:var(--board-muted);font-size:13px;border:1px solid #33343e;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .mode[hidden],[data-engine][hidden]{display:none}
@@ -58,7 +47,7 @@ h1,h2,h3,p{margin:0}
 .about h3{color:var(--ink);font-size:15px;margin-bottom:4px}
 .about ul{margin:0;padding-left:18px}
 .about code{color:var(--ink);font-size:13px}
-@media(max-width:700px){.mode,.brand span,.progress,.nl-t{display:none}.newlvl{padding:0 13px}.top{gap:8px;padding:10px 12px}}
+@media(max-width:700px){.mode,.brand span,.progress{display:none}.top{gap:8px;padding:10px 12px}}
 
 .app{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:14px;padding:14px 16px 16px}
 .left{display:flex;flex-direction:column;gap:14px;min-height:0}
@@ -87,19 +76,7 @@ h1,h2,h3,p{margin:0}
 .empty{font:600 14px var(--mono);color:var(--board-muted);border:2px dashed #4a4b57;border-radius:10px;padding:9px 12px}
 .yours[hidden]{display:none}
 .gentag{font-size:12.5px;font-weight:700;color:#c9bfff;border:1px solid #4a4370;border-radius:999px;padding:2px 10px;white-space:nowrap}
-.newlvl{flex:none;height:40px;padding:0 12px;border-radius:10px;border:1px dashed #5a5390;background:transparent;color:#c9bfff;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
-.newlvl[hidden]{display:none}
-.newlvl:hover{border-color:#8f7cf0}
-.levels.many .t{display:none}
-.levels.many button[aria-current=true] .t{display:inline}
 .brand,.about{flex:none}
-.levels .gen{color:#c9bfff;font-size:11px}
-.newpop{position:absolute;top:58px;left:16px;z-index:6;width:min(380px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--line);
-  border-radius:14px;padding:14px;display:grid;gap:10px;box-shadow:0 18px 40px rgb(0 0 0 / .35)}
-.newpop[hidden]{display:none}
-.newpop h3{font-size:16px;margin:0}
-.newpop input[type=text]{height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:15px var(--sans)}
-.newpop input[type=text]:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--bg)}
 .seg label{flex:1;text-align:center;cursor:pointer}
 .seg input{position:absolute;opacity:0;pointer-events:none}
@@ -297,7 +274,6 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
 @media(prefers-reduced-motion:reduce){.btn.busy::before,.status.busy::before,.dots i{animation:none}}
 
 /* level pills: centre the content so an unsolved pill has no empty "tick" slot */
-.levels button{justify-content:center}
 /* verdict: a status label, not a button; Next is the one action */
 .verdict .pill{height:auto;padding:0;background:none!important;border-radius:0;font-size:14px;font-weight:700}
 .verdict.win .pill{color:#6fdc8c}
@@ -308,6 +284,73 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
   .edbar .btn.quiet .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .edbar .file{font-size:12px}
 }
+/* level navigator */
+.lvlnav{display:flex;align-items:center;gap:2px;min-width:0;flex:0 1 auto}
+.lvlbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 12px;border-radius:10px;border:1px solid #33343e;background:var(--board2);color:var(--board-ink);cursor:pointer;min-width:0}
+.lvlbtn:hover,.lvlbtn[aria-expanded=true]{border-color:#555665}
+.lvlbtn .ico{color:var(--board-muted)}
+.strip{display:flex;gap:3px;flex:none}
+.strip i{width:7px;height:16px;border-radius:3px;background:#3a3b46}
+.strip i.done{background:#5fcf80}
+.strip i.gen:not(.done){background:#4a4370}
+.strip i.now{background:var(--board-ink);height:20px;margin:-2px 0}
+.strip i.now.done{background:#c7f7d4}
+.lvlnow{display:flex;align-items:baseline;gap:6px;font-size:14px;min-width:0;white-space:nowrap}
+.lvlnow b{font:700 14px var(--mono)}
+.lvlnow .of{color:var(--board-muted);font:12px var(--mono);margin-left:-5px}
+.lvlnow .ttl{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.top .btn.quiet{--b-ink:var(--board-muted)}
+@media(max-width:700px){.strip{display:none}.lvlnow .ttl{max-width:120px}}
+.drawer{position:absolute;top:58px;left:12px;z-index:8;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 72px);overflow:auto;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgb(0 0 0 / .4);padding:16px;display:grid;gap:14px}
+.dhead{display:grid;gap:8px}
+.dhead h3{font-size:18px}
+.dsub{color:var(--muted);font-size:14px}
+.dbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.dbar span{display:block;height:100%;background:#3fae62;border-radius:99px}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.skill{border:1px solid var(--line);border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+.sk-n{font-weight:700;font-size:13px;color:light-dark(hsl(var(--kh) 55% 34%),hsl(var(--kh) 60% 74%))}
+.sk-c{font:12px var(--mono);color:var(--muted)}
+.sk-bar{grid-column:1/-1;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+.sk-bar span{display:block;height:100%;background:hsl(var(--kh) 60% 55%)}
+.kind{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap;
+  color:light-dark(hsl(var(--kh) 55% 30%),hsl(var(--kh) 60% 78%));background:light-dark(hsl(var(--kh) 60% 92%),hsl(var(--kh) 35% 20%))}
+.board .kind{color:hsl(var(--kh) 60% 78%);background:hsl(var(--kh) 40% 22%)}
+.kindtag:empty{display:none}
+.path{list-style:none;margin:0;padding:0;display:grid;position:relative}
+.path li{position:relative}
+.path li::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:var(--line)}
+.path li:first-child::before{top:50%}.path li:last-child::before{bottom:50%}
+.path li.solved::before{background:light-dark(#9fdcb2,#2e6a43)}
+.path button{position:relative;display:grid;grid-template-columns:22px 26px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;
+  background:none;border:0;border-radius:12px;padding:9px 10px 9px 11px;cursor:pointer;color:inherit}
+.path button:hover{background:light-dark(rgb(0 0 0 / .04),rgb(255 255 255 / .05))}
+.path li.now button{background:light-dark(#eef3ff,#1d2537);box-shadow:inset 0 0 0 1px light-dark(#c9d8fb,#2f4269)}
+.path .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);z-index:1}
+.path li.solved .dot{background:#3fae62;border-color:#3fae62}
+.path li.now .dot{border-color:var(--accent);box-shadow:0 0 0 3px light-dark(#dbe6ff,#233458)}
+.path li.now.solved .dot{background:#3fae62;border-color:#3fae62}
+.path .dot svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.path .num{font:600 13px var(--mono);color:var(--muted);text-align:right}
+.path .main{display:grid;min-width:0}
+.path .t{font-weight:700;font-size:15px}
+.path .t .gen{color:#8f7cf0;font-size:12px}
+.path .g{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.path .side{display:grid;justify-items:end;gap:3px}
+.path .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+.path .meta.nx{color:var(--accent);font-weight:700}
+.path li.todo .t{color:light-dark(#3a3b42,#c9c9d1)}
+.newsec{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.newsec h3{font-size:15px;display:flex;align-items:center;gap:6px}
+.newsec .ico{color:#8f7cf0}
+.newsec .newrow{display:flex;gap:8px}
+.newsec input[type=text]{flex:1;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:15px var(--sans)}
+.newsec input[type=text]:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.newsec .note:empty{display:none}
+.newsec .note{font-size:13px;color:var(--muted)}
+.newsec .note.err{color:var(--fail)}
+@media(max-width:560px){.path button{grid-template-columns:22px 22px minmax(0,1fr)}.path .side{grid-column:3;justify-items:start;grid-auto-flow:column;justify-content:start;gap:8px}}
 </style>
 </head>
 <body>
@@ -316,19 +359,37 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
     <svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="7" width="7" height="12" rx="2" fill="#f05138"/><rect x="10" y="4" width="7" height="18" rx="2" fill="#ffc46b"/><rect x="19" y="10" width="6" height="9" rx="2" fill="#7cc6ff"/></svg>
     <span>Swift array game</span>
   </div>
-  <nav class="levels" id="levels" aria-label="Levels"></nav>
-  <button type="button" class="newlvl" id="newLvl" data-new data-engine="mac" hidden title="New level from Claude" aria-label="New level from Claude">✦<span class="nl-t"> New</span></button>
-  <div class="newpop" id="newPop" hidden role="dialog" aria-label="New level">
-    <h3>✦ A new level from Claude</h3>
-    <p class="gnote">Claude designs the puzzle and writes a solution; the Mac runs that solution to make the targets.</p>
-    <div class="seg" role="radiogroup" aria-label="Difficulty">
-      <label><input type="radio" name="diff" value="easier"><span>Easier</span></label>
-      <label><input type="radio" name="diff" value="same" checked><span>Same</span></label>
-      <label><input type="radio" name="diff" value="harder"><span>Harder</span></label>
-    </div>
-    <input id="topic" type="text" maxlength="200" placeholder="Theme (optional): e.g. something with Set" aria-label="Theme">
-    <div class="newrow"><button class="btn coachbtn" id="makeLevel" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 16v4M16.5 18h4"/></svg><span class="lbl">Make level</span></button><span class="note" id="newStatus"></span></div>
+  <div class="lvlnav">
+    <button class="btn quiet icon-only" id="prevLvl" type="button" title="Previous level" aria-label="Previous level"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="lvlbtn" id="lvlBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer">
+      <span class="strip" id="strip" aria-hidden="true"></span>
+      <span class="lvlnow" id="lvlNow"></span>
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button class="btn quiet icon-only" id="nextLvl" type="button" title="Next level" aria-label="Next level"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
+  <aside class="drawer" id="drawer" hidden role="dialog" aria-label="Levels">
+    <div class="dhead">
+      <div><h3>Your levels</h3><p class="dsub" id="dSub"></p></div>
+      <div class="dbar" id="dBar"></div>
+    </div>
+    <div class="skills" id="skills"></div>
+    <ol class="path" id="levels"></ol>
+    <section class="newsec" data-engine="mac" hidden>
+      <h3><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 16v4M16.5 18h4"/></svg> A new level from Claude</h3>
+      <p class="gnote">Claude designs the puzzle and writes a solution; the Mac runs that solution to make the targets. It favours challenge types you've done less.</p>
+      <div class="seg" role="radiogroup" aria-label="Difficulty">
+        <label><input type="radio" name="diff" value="easier"><span>Easier</span></label>
+        <label><input type="radio" name="diff" value="same" checked><span>Same</span></label>
+        <label><input type="radio" name="diff" value="harder"><span>Harder</span></label>
+      </div>
+      <div class="newrow">
+        <input id="topic" type="text" maxlength="200" placeholder="Theme (optional): e.g. something with Set" aria-label="Theme">
+        <button class="btn coachbtn" id="makeLevel" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 16v4M16.5 18h4"/></svg><span class="lbl">Make level</span></button>
+      </div>
+      <p class="note" id="newStatus"></p>
+    </section>
+  </aside>
   <div class="spacer"></div>
   <span class="mode" data-engine="mac" hidden>swiftc on the Mac</span>
   <span class="mode" data-engine="preview">browser preview</span>
@@ -366,6 +427,7 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
     <section class="board" aria-label="Level">
       <div class="bhead">
         <h1 id="title">Loading levels</h1>
+        <span class="kindtag" id="kindTag"></span>
         <span class="gentag" id="genTag" hidden>✦ Made by Claude</span>
         <button class="btn quiet dropbtn" id="dropLevel" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl">Remove level</span></button>
         <div class="verdict" id="verdict"></div>
@@ -428,25 +490,25 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
 <script>
 {
 const LEVELS = [
-  { id: 'reverse', title: 'Mirror', goal: 'Return the array in reverse order.',
+  { id: 'reverse', kind: 'order', title: 'Mirror', goal: 'Return the array in reverse order.',
     inputs: [[3, 1, 4, 1, 5], [], [7], [1, 2]], ref: (a) => [...a].reverse(),
     hint: 'Arrays have <code>reversed()</code>. Or walk the indices from the end and <code>append</code> to a new array.' },
-  { id: 'double', title: 'Double up', goal: 'Multiply every element by 2.',
+  { id: 'double', kind: 'map', title: 'Double up', goal: 'Multiply every element by 2.',
     inputs: [[1, 2, 3, 4], [], [-5, 0, 5], [100]], ref: (a) => a.map((x) => x * 2),
     hint: '<code>map</code> transforms every element: <code>array.map { $0 * 2 }</code>.' },
-  { id: 'evens', title: 'Evens only', goal: 'Keep only the even numbers, in their original order.',
+  { id: 'evens', kind: 'filter', title: 'Evens only', goal: 'Keep only the even numbers, in their original order.',
     inputs: [[1, 2, 3, 4, 5, 6], [1, 3, 5], [], [-2, -1, 0, 1, 2]], ref: (a) => a.filter((x) => x % 2 === 0),
     hint: '<code>filter</code> keeps what its closure returns <code>true</code> for. <code>isMultiple(of:)</code> helps.' },
-  { id: 'rotate', title: 'Rotate left', goal: 'Move the first element to the end. Every other element shifts one place left.',
+  { id: 'rotate', kind: 'order', title: 'Rotate left', goal: 'Move the first element to the end. Every other element shifts one place left.',
     inputs: [[1, 2, 3, 4, 5], [9], [], [4, 8]], ref: (a) => (a.length ? [...a.slice(1), a[0]] : []),
     hint: 'Handle the empty array first: <code>guard let first = array.first else { return [] }</code>. Then <code>dropFirst()</code>.' },
-  { id: 'dedupe', title: 'No repeats', goal: 'Remove duplicates, keeping the first time each number appears.',
+  { id: 'dedupe', kind: 'unique', title: 'No repeats', goal: 'Remove duplicates, keeping the first time each number appears.',
     inputs: [[3, 1, 3, 2, 1, 4], [], [5, 5, 5], [1, 2, 3]], ref: (a) => a.filter((x, i) => a.indexOf(x) === i),
     hint: 'A <code>Set&lt;Int&gt;</code> remembers what you have seen, and <code>insert(_:)</code> tells you if a value was new.' },
-  { id: 'running-sum', title: 'Running total', goal: 'Replace each element with the sum of itself and everything before it.',
+  { id: 'running-sum', kind: 'accumulate', title: 'Running total', goal: 'Replace each element with the sum of itself and everything before it.',
     inputs: [[1, 2, 3, 4], [5], [], [3, -3, 3, -3]], ref: (a) => { let s = 0; return a.map((x) => (s += x)); },
     hint: 'Keep a <code>var total = 0</code> and append it as you go.' },
-  { id: 'sort', title: 'Line up', goal: 'Sort the array in ascending order.',
+  { id: 'sort', kind: 'order', title: 'Line up', goal: 'Sort the array in ascending order.',
     inputs: [[5, 2, 9, 1, 5, 6], [], [1], [3, -1, 2, -7, 0]], ref: (a) => [...a].sort((x, y) => x - y),
     hint: '<code>sorted()</code> does it in one call. For a challenge, write a bubble sort with <code>swapAt(_:_:)</code>.' },
 ].map((l) => ({ ...l, cases: l.inputs.map((input) => ({ input, expected: l.ref(input) })) }));
@@ -630,17 +692,80 @@ function jump(line, col) {
 }
 
 // ---------- levels ----------
-function renderLevels() {
-  $('levels').innerHTML = LEVELS.map((l, i) =>
-    `<button type="button" data-id="${l.id}" aria-current="${current && current.id === l.id}" aria-label="Level ${i + 1}: ${esc(l.title)}${solved.has(l.id) ? ', solved' : ''}">` +
-    `<span class="n">${i + 1}</span>${l.generated ? '<span class="gen" aria-hidden="true">✦</span>' : ''}<span class="t">${esc(l.title)}</span>${solved.has(l.id) ? '<span class="ok">✓</span>' : ''}</button>`).join('');
-  $('levels').classList.toggle('many', LEVELS.length > 7);
-  $('progress').textContent = `${LEVELS.filter((l) => solved.has(l.id)).length} of ${LEVELS.length} solved`;
+// Challenge types. Built-in levels set one; Claude picks one for each level it makes.
+const KINDS = {
+  order: { name: 'Reorder', hue: 205 },
+  map: { name: 'Map', hue: 160 },
+  filter: { name: 'Filter', hue: 95 },
+  accumulate: { name: 'Accumulate', hue: 40 },
+  unique: { name: 'Sets', hue: 330 },
+  combine: { name: 'Pairs', hue: 265 },
+  count: { name: 'Count', hue: 15 },
+};
+const kindOf = (l) => KINDS[l.kind] || { name: 'Mixed', hue: 230 };
+const kindChip = (l) => `<span class="kind" style="--kh:${kindOf(l).hue}">${esc(kindOf(l).name)}</span>`;
+// History per level (runs, when first solved), kept in this browser.
+let levelHistory = store.get('history', {});
+function noteRun(id, won) {
+  const h = levelHistory[id] || (levelHistory[id] = { runs: 0 });
+  h.runs++; h.last = Date.now();
+  if (won && !h.solvedAt) { h.solvedAt = Date.now(); h.runsToSolve = h.runs; }
+  store.set('history', levelHistory);
 }
-$('newLvl').addEventListener('click', (e) => { e.stopPropagation(); toggleNewPop(); });
-$('levels').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id);
-});
+function when(t) {
+  const d = new Date(t), now = new Date();
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  return days === 0 ? 'today' : days === 1 ? 'yesterday' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function upNext() {
+  const i = LEVELS.indexOf(current);
+  return LEVELS.slice(i + 1).find((l) => !solved.has(l.id)) || LEVELS.find((l) => !solved.has(l.id) && l !== current);
+}
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function renderLevels() {
+  const done = LEVELS.filter((l) => solved.has(l.id)).length;
+  const nxt = current && upNext();
+  $('progress').textContent = `${done} of ${LEVELS.length} solved`;
+  $('strip').innerHTML = LEVELS.map((l) => `<i class="${l === current ? 'now' : solved.has(l.id) ? 'done' : ''}${l.generated ? ' gen' : ''}"></i>`).join('');
+  if (current) $('lvlNow').innerHTML = `<b>${LEVELS.indexOf(current) + 1}</b><span class="of">/${LEVELS.length}</span><span class="ttl">${esc(current.title)}</span>`;
+  $('lvlBtn').setAttribute('aria-label', `Levels: ${done} of ${LEVELS.length} solved. Now playing ${current ? current.title : ''}`);
+  const i = current ? LEVELS.indexOf(current) : 0;
+  $('prevLvl').disabled = i <= 0; $('nextLvl').disabled = i >= LEVELS.length - 1;
+  if ($('drawer').hidden) return;
+  $('dSub').textContent = `${done} of ${LEVELS.length} solved` + (nxt ? ` · up next: ${nxt.title}` : done === LEVELS.length ? ' · all done' : '');
+  $('dBar').innerHTML = `<span style="width:${LEVELS.length ? (done / LEVELS.length) * 100 : 0}%"></span>`;
+  const kinds = {};
+  for (const l of LEVELS) { const k = kindOf(l); (kinds[k.name] ||= { total: 0, done: 0, hue: k.hue }); kinds[k.name].total++; if (solved.has(l.id)) kinds[k.name].done++; }
+  $('skills').innerHTML = Object.entries(kinds).map(([k, v]) =>
+    `<div class="skill" style="--kh:${v.hue}"><span class="sk-n">${esc(k)}</span><span class="sk-c">${v.done}/${v.total}</span><span class="sk-bar"><span style="width:${(v.done / v.total) * 100}%"></span></span></div>`).join('');
+  $('levels').innerHTML = LEVELS.map((l, n) => {
+    const h = levelHistory[l.id];
+    const isDone = solved.has(l.id);
+    const st = l === current ? 'now' : isDone ? 'done' : 'todo';
+    let meta;
+    if (l === current) meta = isDone ? 'Playing again' : 'Playing now';
+    else if (isDone) meta = h && h.solvedAt ? `Solved ${when(h.solvedAt)} · ${h.runsToSolve} ${h.runsToSolve === 1 ? 'run' : 'runs'}` : 'Solved';
+    else if (h && h.runs) meta = `Tried · ${h.runs} ${h.runs === 1 ? 'run' : 'runs'}`;
+    else meta = l === nxt ? 'Up next' : 'Not started';
+    return `<li class="${st}${isDone ? ' solved' : ''}"><button type="button" data-id="${l.id}" aria-current="${l === current}">` +
+      `<span class="dot">${isDone ? CHECK : ''}</span><span class="num">${n + 1}</span>` +
+      `<span class="main"><span class="t">${esc(l.title)}${l.generated ? ' <span class="gen" title="Made by Claude">✦</span>' : ''}</span><span class="g">${esc(l.goal)}</span></span>` +
+      `<span class="side">${kindChip(l)}<span class="meta${l === nxt && !isDone ? ' nx' : ''}">${meta}</span></span></button></li>`;
+  }).join('');
+}
+function openDrawer(open) {
+  const d = $('drawer');
+  const show = open === undefined ? d.hidden : open;
+  d.hidden = !show;
+  $('lvlBtn').setAttribute('aria-expanded', String(show));
+  if (show) { renderLevels(); d.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' }); }
+}
+$('lvlBtn').addEventListener('click', (e) => { e.stopPropagation(); openDrawer(); });
+$('prevLvl').addEventListener('click', () => { const i = LEVELS.indexOf(current); if (i > 0) select(LEVELS[i - 1].id); });
+$('nextLvl').addEventListener('click', () => { const i = LEVELS.indexOf(current); if (i < LEVELS.length - 1) select(LEVELS[i + 1].id); });
+$('levels').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) { select(b.dataset.id); openDrawer(false); } });
+document.addEventListener('click', (e) => { const d = $('drawer'); if (!d.hidden && !d.contains(e.target) && !e.target.closest('#lvlBtn')) openDrawer(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('drawer').hidden) { openDrawer(false); $('lvlBtn').focus(); } });
 function select(id) {
   current = LEVELS.find((l) => l.id === id) || LEVELS[0];
   store.set('level', current.id);
@@ -648,6 +773,7 @@ function select(id) {
   $('title').textContent = `${n}. ${current.title}`;
   $('goal').textContent = current.goal;
   $('genTag').hidden = $('dropLevel').hidden = !current.generated;
+  $('kindTag').innerHTML = kindChip(current);
   $('dropLevel').textContent = 'Remove level';
   $('start').innerHTML = tiles(current.cases[0].input);
   $('target').innerHTML = tiles(current.cases[0].expected);
@@ -798,7 +924,8 @@ async function run() {
   showTab('result');
   setStatus('busy', engine === 'mac' ? 'Compiling on the Mac…' : 'Compiling…');
   await new Promise((r) => setTimeout(r, 16)); // let the status paint
-  try { await (engine === 'mac' ? runOnMac() : runInPage()); }
+  const runFor = current.id;
+  try { await (engine === 'mac' ? runOnMac() : runInPage()); noteRun(runFor, solved.has(runFor) && $('verdict').classList.contains('win')); renderLevels(); }
   catch (err) { setStatus('fail', 'Something went wrong while running: ' + esc(err.message)); console.error(err); }
   finally { btn.disabled = false; btn.classList.remove('busy'); btn.querySelector('.lbl').textContent = 'Run'; running = false; }
 }
@@ -1141,13 +1268,6 @@ $('ed').addEventListener('mousedown', (e) => {
 function prepGenerated(l) {
   return { ...l, hint: esc(l.hint).replace(/`([^`]+)`/g, '<code>$1</code>') };
 }
-function toggleNewPop(open) {
-  const pop = $('newPop');
-  pop.hidden = open === undefined ? !pop.hidden : !open;
-  const b = $('newLvl');
-  if (b) pop.style.left = Math.max(16, Math.min(b.getBoundingClientRect().left, innerWidth - pop.offsetWidth - 16)) + 'px';
-  if (!pop.hidden) $('topic').focus();
-}
 let makingLevel = false;
 async function makeLevel() {
   if (makingLevel) return;
@@ -1166,9 +1286,8 @@ async function makeLevel() {
     if (!res.ok || !d.ok) { st.className = 'note err'; st.textContent = d.error || 'No level this time.'; return; }
     LEVELS.push(prepGenerated(d.level));
     $('topic').value = ''; st.textContent = '';
-    toggleNewPop(false);
+    openDrawer(false);
     select(d.level.id);
-    document.querySelector(`.levels [data-id="${d.level.id}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   } catch {
     st.className = 'note err'; st.textContent = 'Could not reach the server on the Mac.';
   } finally {
@@ -1176,8 +1295,7 @@ async function makeLevel() {
   }
 }
 $('makeLevel').addEventListener('click', makeLevel);
-$('topic').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); makeLevel(); } if (e.key === 'Escape') toggleNewPop(false); });
-document.addEventListener('click', (e) => { const p = $('newPop'); if (!p.hidden && !p.contains(e.target) && !e.target.closest('[data-new]')) toggleNewPop(false); });
+$('topic').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); makeLevel(); } });
 $('dropLevel').addEventListener('click', async () => {
   const b = $('dropLevel');
   if (b.textContent !== 'Really remove?') { b.textContent = 'Really remove?'; setTimeout(() => { b.textContent = 'Remove level'; }, 2500); return; }
@@ -1186,7 +1304,7 @@ $('dropLevel').addEventListener('click', async () => {
     await fetch('/api/levels/remove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
   } catch {}
   LEVELS.splice(LEVELS.findIndex((l) => l.id === id), 1);
-  solved.delete(id); store.set('solved', [...solved]);
+  solved.delete(id); store.set('solved', [...solved]); delete levelHistory[id]; store.set('history', levelHistory);
   try { localStorage.removeItem('sag:code:' + id); } catch {}
   select(LEVELS[LEVELS.length - 1].id);
 });

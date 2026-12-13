@@ -20,6 +20,17 @@ export const TOOL_IDS = ['map', 'filter', 'reversed', 'sorted', 'reduce', 'dropF
   'append', 'insert', 'remove', 'removeFirst', 'removeAll', 'swapAt', 'sort', 'count', 'first', 'contains', 'firstIndex',
   'min', 'allSatisfy', 'indices', 'for-in', 'range', 'stride', 'isMultiple', 'mod', 'Set', 'setContains', 'dict'];
 
+// Challenge types (web/index.html KINDS uses the same ids).
+export const KINDS = {
+  order: 'Reorder: move elements around (reverse, rotate, sort, swap)',
+  map: 'Map: change every element on its own',
+  filter: 'Filter: keep or drop elements by a rule (value or position)',
+  accumulate: 'Accumulate: carry a running value along the array',
+  unique: 'Sets: duplicates, membership, things seen before',
+  combine: 'Pairs: compare or combine neighbours or pairs of elements',
+  count: 'Count: tally, group or measure runs of elements',
+};
+
 let generated = [];
 export async function loadGenerated() {
   try { generated = JSON.parse(await readFile(FILE, 'utf8')); } catch { generated = []; }
@@ -51,6 +62,7 @@ Reply with ONLY a JSON object, no prose, no code fence:
   "title": "2-3 word title in sentence case",
   "goal": "one plain sentence telling the player exactly what to return, unambiguous about order, ties and empty arrays where it matters",
   "hint": "one sentence nudging toward an approach; use backticks for code",
+  "kind": "one challenge type id",
   "tools": ["ids from the allowed list that help"],
   "inputs": [[...], ...],
   "reference": "a complete Swift file defining func transform(_ array: [Int]) -> [Int]"
@@ -62,7 +74,9 @@ Rules:
 - The output must differ from the input for the first case. Integer results only; avoid overflow.
 - A new idea compared to the existing levels; don't repeat or barely rephrase one.
 - The reference uses only the Swift standard library, no print, no top-level statements, and never crashes on the inputs.
-- Allowed tool ids: ${TOOL_IDS.join(', ')}.`;
+- Allowed tool ids: ${TOOL_IDS.join(', ')}.
+- Challenge types (pick the one that fits best for "kind"):
+${Object.entries(KINDS).map(([k, v]) => `  ${k}: ${v}`).join('\n')}`;
 
 function parseJSON(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
@@ -79,7 +93,7 @@ function validate(d) {
   if (!d.inputs[0].length) throw new Error('the first input must not be empty');
   if (!/func\s+transform\s*\(/.test(d.reference)) throw new Error('reference must define transform');
   return {
-    title: d.title.trim(), goal: d.goal.trim(), hint: d.hint.trim(),
+    title: d.title.trim(), goal: d.goal.trim(), hint: d.hint.trim(), kind: KINDS[d.kind] ? d.kind : 'combine',
     tools: (Array.isArray(d.tools) ? d.tools : []).filter((t) => TOOL_IDS.includes(t)).slice(0, 6),
     inputs: d.inputs, reference: d.reference,
   };
@@ -88,12 +102,16 @@ function validate(d) {
 // levels: every level the player can see; solved: [{ title, code }] the player's solutions.
 export async function designLevel({ levels, solved, difficulty, topic }, run) {
   const started = Date.now();
-  const lines = ['Existing levels (do not repeat these):', ...levels.map((l, i) => `${i + 1}. ${l.title}: ${l.goal}`)];
+  const lines = ['Existing levels (do not repeat these):', ...levels.map((l, i) => `${i + 1}. [${l.kind || '?'}] ${l.title}: ${l.goal}`)];
+  const solvedKinds = Object.fromEntries(Object.keys(KINDS).map((k) => [k, 0]));
+  for (const s of solved) if (s.kind in solvedKinds) solvedKinds[s.kind]++;
   if (solved.length) {
     lines.push('', 'The player has solved these, with this code:');
     for (const s of solved.slice(-6)) lines.push(`- ${s.title}:`, '```swift', s.code.trim().slice(0, 1200), '```');
   } else lines.push('', 'The player has not solved any level yet.');
   const pace = { easier: 'a little easier than what they have solved, a gentle step', same: 'about as hard as their hardest solved level, with one new idea', harder: 'a step harder than their hardest solved level, combining two ideas' }[difficulty] || 'about as hard as their hardest solved level, with one new idea';
+  lines.push('', `Challenge types the player has solved so far: ${Object.entries(solvedKinds).map(([k, n]) => `${k} ${n}`).join(', ')}.`,
+    'Unless the theme says otherwise, prefer a type they have solved least, so their practice stays varied.');
   lines.push('', `Make one new level, ${pace}.`);
   if (topic) lines.push(`The player asked for this theme: ${topic}`);
   let prompt = lines.join('\n');
@@ -108,7 +126,7 @@ export async function designLevel({ levels, solved, difficulty, topic }, run) {
       const cases = check.results.map((r) => ({ input: r.input, expected: r.actual }));
       if (JSON.stringify(cases[0].input) === JSON.stringify(cases[0].expected)) throw new Error('the first output equals its input');
       const level = {
-        id: 'g-' + randomBytes(4).toString('hex'), title: d.title, goal: d.goal, hint: d.hint, tools: d.tools,
+        id: 'g-' + randomBytes(4).toString('hex'), title: d.title, goal: d.goal, hint: d.hint, kind: d.kind, tools: d.tools,
         starter: STARTER, cases, generated: true, difficulty: difficulty || 'same', topic: topic || '',
         reference: d.reference, createdAt: new Date().toISOString(),
       };
