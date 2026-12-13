@@ -21,6 +21,8 @@ func transform(_ array: [Int]) -> [Int]
 
 The game calls it on the starting array and on a few hidden test arrays. A level is solved when every result matches.
 
-## Playable prototype (no Mac needed)
+## One page, two engines
 
-`prototype/` is the same interface as a self-contained page, published as a private claude.ai artifact. A page there can't reach the Mac, so `prototype/swiftlet.js` runs a small Swift subset in the browser, with error messages in `swiftc`'s wording. It is for trying the interface and the levels only. The brief keeps in-browser interpreters out of scope for the real game. Open `prototype/index.html` directly, or the artifact.
+`web/index.html` is the whole interface: a Swift editor with syntax colours, plus coloured tiles. When the local server serves it, it detects `/api/levels` and every Run compiles with `swiftc` on the Mac. Opened anywhere else, for example as the private claude.ai artifact, it can't reach the Mac. There it falls back to `web/swiftlet.js`, a small in-page Swift subset whose error messages use `swiftc`'s wording. That fallback is only for trying the interface; the brief keeps in-browser interpreters out of scope for the real game.
+
+The level list is in both `server/levels.mjs` and the page, so keep the two in sync.
