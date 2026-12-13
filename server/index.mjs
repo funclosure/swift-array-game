@@ -7,7 +7,7 @@ import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { levels, levelById } from './levels.mjs';
 import { compileAndRun, LIMITS } from './runner.mjs';
-import { coach } from './coach.mjs';
+import { tips, suggest } from './coach.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8137;
@@ -82,7 +82,7 @@ async function readSubmission(req, res) {
     return send(res, 400, { error: `Source must be text under ${LIMITS.sourceBytes / 1024} KB` });
   }
   if (waiting >= MAX_WAITING) return send(res, 429, { error: 'Too many submissions waiting; try again in a moment' });
-  return { level, source: payload.source };
+  return { level, source: payload.source, mode: payload.mode === 'code' ? 'code' : 'tips' };
 }
 
 // One coaching session at a time.
@@ -95,9 +95,11 @@ async function handleReview(req, res) {
   try {
     // Re-run the code so the tips are based on what swiftc actually did.
     const outcome = await enqueue(() => compileAndRun(sub.source, sub.level.cases));
-    const tips = await coach(sub.level, sub.source, outcome);
-    console.log(`[tips] ${sub.level.id}: ${tips.ok ? 'answered' : 'failed'} (${tips.ms} ms)`);
-    send(res, 200, tips);
+    const answer = sub.mode === 'code'
+      ? await suggest(sub.level, sub.source, outcome, (code) => enqueue(() => compileAndRun(code, sub.level.cases)))
+      : await tips(sub.level, sub.source, outcome);
+    console.log(`[coach:${sub.mode}] ${sub.level.id}: ${answer.ok ? 'answered' : 'failed'} (${answer.ms} ms)`);
+    send(res, 200, answer);
   } catch (err) {
     console.error('[tips] internal error', err);
     send(res, 500, { error: 'Internal error while asking Claude' });

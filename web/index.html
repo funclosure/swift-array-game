@@ -140,6 +140,19 @@ h1,h2,h3,p{margin:0}
 #tips ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
 #tips code{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
 #tips .meta{color:var(--muted);font-size:12px;margin-top:6px}
+.coach-actions{display:flex;gap:6px}
+.check{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;margin:8px 0 6px}
+.check.good{background:var(--pass-bg);color:var(--pass)}.check.bad{background:var(--warn-bg);color:var(--warn)}
+.diff{margin:0;background:var(--code);color:var(--code-ink);border-radius:10px;border:1px solid #2c2d36;font:13px/20px var(--mono);
+  font-variant-ligatures:none;overflow:auto;max-height:320px;padding:6px 0}
+.diff div{white-space:pre;padding:0 12px 0 0;display:flex}
+.diff .sg{flex:none;width:26px;text-align:center;color:var(--code-muted);user-select:none}
+.diff .add{background:rgb(63 185 80 / .16)}.diff .add .sg{color:#6fdc8c}
+.diff .del{background:rgb(248 81 73 / .16)}.diff .del .sg{color:#ff8f86}
+.diff .del span:not(.sg){opacity:.75}
+.diff-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.apply{background:var(--accent);color:var(--accent-ink);border:0;height:34px}
+.same-note{color:var(--muted);font-size:13px}
 #results{display:grid;gap:8px}
 .case{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
 .case.ok{padding:8px 12px}
@@ -234,7 +247,10 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
     <div class="coach" data-engine="mac" hidden>
       <div class="coach-head">
         <span><b>Coach</b> <span class="note">Claude reviews your code and the results</span></span>
-        <button class="btn tipbtn" id="tipsBtn" type="button">Get tips</button>
+        <span class="coach-actions">
+          <button class="btn tipbtn" id="tipsBtn" type="button">Get tips</button>
+          <button class="btn tipbtn" id="codeBtn" type="button">Suggest code</button>
+        </span>
       </div>
       <div id="tips" aria-live="polite"></div>
     </div>
@@ -381,7 +397,7 @@ function select(id) {
   marks.clear(); paint(); renderLevels();
   setStatus('', 'Write <code>transform(_:)</code>, then press Run.');
   $('results').innerHTML = '';
-  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = false;
+  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = $('codeBtn').disabled = false;
 }
 $('hintBtn').addEventListener('click', () => { $('hint').hidden = !$('hint').hidden; });
 let resetArmed = null;
@@ -510,7 +526,7 @@ async function run() {
   const btn = $('run');
   btn.disabled = true;
   setStatus('', engine === 'mac' ? 'Compiling on the Mac…' : 'Compiling…');
-  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = false; // tips were for the previous code
+  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = $('codeBtn').disabled = false; // tips were for the previous code
   await new Promise((r) => setTimeout(r, 16)); // let the status paint
   try { await (engine === 'mac' ? runOnMac() : runInPage()); }
   catch (err) { setStatus('fail', 'Something went wrong while running: ' + esc(err.message)); console.error(err); }
@@ -529,25 +545,70 @@ function renderTips(text) {
   }
   return '<ul>' + items.map((t) => `<li>${inline(t)}</li>`).join('') + '</ul>';
 }
+// Line diff (LCS), fine for files of a few hundred lines.
+function lineDiff(a, b) {
+  const A = a.replace(/\n$/, '').split('\n'), B = b.replace(/\n$/, '').split('\n');
+  const n = A.length, m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { out.push([' ', A[i]]); i++; j++; }
+    else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) out.push(['-', A[i++]]);
+    else out.push(['+', B[j++]]);
+  }
+  return out;
+}
+const hlLine = (t) => highlight(t).replace(/\n $/, '');
+function diffHTML(rows) {
+  return '<div class="diff">' + rows.map(([k, t]) =>
+    `<div class="${k === '+' ? 'add' : k === '-' ? 'del' : ''}"><span class="sg">${k === ' ' ? '' : k === '+' ? '+' : '−'}</span><span>${hlLine(t) || ' '}</span></div>`).join('') + '</div>';
+}
+
 let tipsFor = 0;
-$('tipsBtn').addEventListener('click', async () => {
+let suggestion = null; // { code, before }
+async function askCoach(mode) {
   if (!current) return;
-  const btn = $('tipsBtn'), out = $('tips');
+  const out = $('tips');
   const ticket = ++tipsFor;
   const levelId = current.id;
-  btn.disabled = true;
-  out.innerHTML = '<p class="note">Claude is reading your code…</p>';
+  const source = code.value;
+  $('tipsBtn').disabled = $('codeBtn').disabled = true;
+  out.innerHTML = `<p class="note">${mode === 'code' ? 'Claude is writing code, then the Mac checks it…' : 'Claude is reading your code…'}</p>`;
   try {
-    const res = await fetch('/api/tips', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ levelId, source: code.value }) });
+    const res = await fetch('/api/tips', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ levelId, source, mode }) });
     const data = await res.json().catch(() => ({ error: `The server answered ${res.status}` }));
     if (ticket !== tipsFor || current.id !== levelId) return;
-    if (!res.ok || !data.ok) out.innerHTML = `<p class="note">${esc(data.error || 'No tips this time.')}</p>`;
-    else out.innerHTML = renderTips(data.tips) + `<p class="meta">Claude (${esc(data.model)}) · ${(data.ms / 1000).toFixed(1)} s</p>`;
+    const meta = data.ok ? `<p class="meta">Claude (${esc(data.model)}) · ${(data.ms / 1000).toFixed(1)} s${data.attempts > 1 ? ' · fixed on a second try' : ''}</p>` : '';
+    if (!res.ok || !data.ok) { out.innerHTML = `<p class="note">${esc(data.error || 'No answer this time.')}</p>`; return; }
+    if (mode === 'tips') { out.innerHTML = renderTips(data.tips) + meta; return; }
+    const v = data.verified;
+    const good = v.compiles && v.passed === v.total;
+    const check = `<span class="check ${good ? 'good' : 'bad'}">${good ? `Checked on the Mac: passes all ${v.total}` : v.compiles ? `Checked on the Mac: passes ${v.passed} of ${v.total}` : 'Checked on the Mac: does not compile'}</span>`;
+    const rows = lineDiff(source, data.code);
+    const changed = rows.some(([k]) => k !== ' ');
+    suggestion = { code: data.code, before: source };
+    out.innerHTML = (data.notes ? renderTips(data.notes) : '') + check +
+      (changed ? diffHTML(rows) + `<div class="diff-actions"><button class="btn apply" type="button" data-coach="apply">Apply to editor</button></div>`
+               : '<p class="same-note">No changes suggested.</p>') + meta;
   } catch {
     if (ticket === tipsFor) out.innerHTML = '<p class="note">Could not reach the server on the Mac.</p>';
   } finally {
-    if (ticket === tipsFor) btn.disabled = false;
+    if (ticket === tipsFor) $('tipsBtn').disabled = $('codeBtn').disabled = false;
   }
+}
+$('tipsBtn').addEventListener('click', () => askCoach('tips'));
+$('codeBtn').addEventListener('click', () => askCoach('code'));
+$('tips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-coach]');
+  if (!b || !suggestion) return;
+  const undo = b.dataset.coach === 'undo';
+  code.value = undo ? suggestion.before : suggestion.code;
+  marks.clear(); paint(); saveCode();
+  b.dataset.coach = undo ? 'apply' : 'undo';
+  b.textContent = undo ? 'Apply to editor' : 'Undo';
+  b.className = undo ? 'btn apply' : 'btn tipbtn';
 });
 $('verdict').addEventListener('click', (e) => { const b = e.target.closest('[data-next]'); if (b) { select(b.dataset.next); window.scrollTo({ top: 0 }); code.focus(); } });
 // Clicking the empty editor area below the code puts the caret at the end.
