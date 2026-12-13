@@ -35,3 +35,9 @@ On the local server, **Get tips** sends your code to `POST /api/tips`. The serve
 
 - **Methods** (tab next to Result): a short reference of the array methods, loops and collections these puzzles need, each with a one-line example. The ones useful for the current level are listed first and starred. It is a curated list in `web/index.html` (`METHODS`, `TOOLS`), the same in both engines.
 - **Autocomplete**: type `.` after a name, or two letters of a name, or press Ctrl+Space. ↑↓ choose, Enter or Tab inserts, Esc closes. On the Mac the suggestions come from `sourcekit-lsp` (Xcode's language server), via `POST /api/complete`. The server keeps one sourcekit-lsp process and one in-memory document per tab, in an empty temp workspace; it only analyses code, never runs it (`server/lsp.mjs`). Closure arguments are inserted the way a beginner writes them, as `filter { $0 }`, with the part to replace selected. In the browser preview the same curated list stands in.
+
+## New levels from Claude
+
+On the Mac, **✦ New** in the level bar asks Claude for a new level: easier, same or harder than what you've solved, with an optional theme ("something with Set"). The server (`server/designer.mjs`) sends Claude the existing levels and your solved code, and Claude replies with a title, goal, hint, Methods-tab tools, 4–6 inputs and a reference solution in Swift. The Mac compiles and runs that reference to produce the expected outputs, so targets come from real Swift. A level whose reference doesn't compile, crashes, or leaves the first array unchanged is rejected, and Claude gets one retry with the reason. It takes about 7 s.
+
+Made levels are saved in `data/generated-levels.json` (gitignored), with the reference kept on the server only. The page lists them after the built-in levels, marked ✦, with a **Remove level** button.

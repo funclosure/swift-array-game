@@ -8,7 +8,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const MODEL = process.env.GAME_COACH_MODEL || 'sonnet';
+export const MODEL = process.env.GAME_COACH_MODEL || 'sonnet';
 const TIMEOUT_MS = 120_000;
 
 const GAME = `You are the coach in a puzzle game where the player writes a Swift function
@@ -76,7 +76,7 @@ function describe(level, source, outcome) {
   return lines.join('\n');
 }
 
-async function askClaude(system, prompt) {
+export async function askClaude(system, prompt) {
   const dir = await mkdtemp(join(tmpdir(), 'swift-array-game-coach-'));
   try {
     const r = await new Promise((resolve) => {

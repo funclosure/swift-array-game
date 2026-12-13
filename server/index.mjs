@@ -9,6 +9,11 @@ import { levels, levelById } from './levels.mjs';
 import { compileAndRun, LIMITS } from './runner.mjs';
 import { tips, suggest, chat } from './coach.mjs';
 import { complete } from './lsp.mjs';
+import { loadGenerated, generatedLevels, publicLevel, designLevel, removeGenerated } from './designer.mjs';
+
+await loadGenerated();
+const findLevel = (id) => levelById.get(id) || generatedLevels().find((l) => l.id === id);
+const allLevels = () => [...levels, ...generatedLevels().map(publicLevel)];
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8137;
@@ -77,7 +82,7 @@ async function readSubmission(req, res) {
   } catch {
     return send(res, 400, { error: 'Bad or oversized request body' });
   }
-  const level = levelById.get(payload?.levelId);
+  const level = findLevel(payload?.levelId);
   if (!level) return send(res, 400, { error: 'Unknown level' });
   if (typeof payload.source !== 'string' || Buffer.byteLength(payload.source) > LIMITS.sourceBytes) {
     return send(res, 400, { error: `Source must be text under ${LIMITS.sourceBytes / 1024} KB` });
@@ -137,6 +142,40 @@ async function handleComplete(req, res) {
   }
 }
 
+// New levels from Claude, checked on the Mac. One at a time.
+async function readJSON(req, res, maxBytes) {
+  if (!ALLOWED_ORIGINS.has(req.headers.origin)) { send(res, 403, { error: 'Forbidden origin' }); return null; }
+  if (!(req.headers['content-type'] || '').startsWith('application/json')) { send(res, 415, { error: 'Expected application/json' }); return null; }
+  try { return JSON.parse(await readBody(req, maxBytes)); } catch { send(res, 400, { error: 'Bad or oversized request body' }); return null; }
+}
+let designing = false;
+async function handleNewLevel(req, res) {
+  const p = await readJSON(req, res, 128 * 1024);
+  if (!p) return;
+  if (designing) return send(res, 429, { error: 'Claude is already making a level' });
+  const difficulty = ['easier', 'same', 'harder'].includes(p.difficulty) ? p.difficulty : 'same';
+  const topic = typeof p.topic === 'string' ? p.topic.trim().slice(0, 200) : '';
+  const solved = (Array.isArray(p.solved) ? p.solved : []).slice(-12)
+    .map((id) => findLevel(id)).filter(Boolean)
+    .map((l) => ({ title: l.title, code: typeof p.code?.[l.id] === 'string' ? p.code[l.id].slice(0, 4000) : '' }))
+    .filter((s) => s.code);
+  designing = true;
+  try {
+    const run = (code, cases) => enqueue(() => compileAndRun(code, cases));
+    const answer = await designLevel({ levels: allLevels(), solved, difficulty, topic }, run);
+    console.log(`[design] ${answer.ok ? answer.level.id + ' ' + answer.level.title : 'failed: ' + answer.error} (${answer.ms} ms)`);
+    send(res, answer.ok ? 200 : 502, answer);
+  } finally {
+    designing = false;
+  }
+}
+async function handleRemoveLevel(req, res) {
+  const p = await readJSON(req, res, 4096);
+  if (!p) return;
+  if (typeof p.id !== 'string' || !p.id.startsWith('g-')) return send(res, 400, { error: 'Only made-up levels can be removed' });
+  send(res, 200, { removed: await removeGenerated(p.id) });
+}
+
 async function handleRun(req, res) {
   const sub = await readSubmission(req, res);
   if (!sub || res.headersSent) return;
@@ -186,7 +225,11 @@ const server = createServer(async (req, res) => {
       return await handleReview(req, res);
     }
     if (pathname === '/api/levels' && req.method === 'GET') {
-      return send(res, 200, { levels });
+      return send(res, 200, { levels: allLevels() });
+    }
+    if (pathname === '/api/levels/new' || pathname === '/api/levels/remove') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+      return await (pathname === '/api/levels/new' ? handleNewLevel(req, res) : handleRemoveLevel(req, res));
     }
     if (req.method === 'GET') return await handleStatic(req, res, pathname);
     send(res, 405, 'Method not allowed', 'text/plain');
