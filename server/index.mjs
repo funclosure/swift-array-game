@@ -12,8 +12,12 @@ const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8137;
 const WEB_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
-const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map((h) => `http://${h}`));
+const LOCAL_HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+// Opt-in: hosts reached through an HTTPS reverse proxy on this Mac, e.g. `tailscale serve`
+// (npm run start:tailnet). The server itself still binds 127.0.0.1 only.
+const PROXY_HOSTS = (process.env.GAME_PROXY_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean);
+const ALLOWED_HOSTS = new Set([...LOCAL_HOSTS, ...PROXY_HOSTS]);
+const ALLOWED_ORIGINS = new Set([...LOCAL_HOSTS.map((h) => `http://${h}`), ...PROXY_HOSTS.map((h) => `https://${h}`)]);
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -133,5 +137,6 @@ server.on('error', (err) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`Swift array game (native spike) on http://localhost:${PORT}`);
+  for (const h of PROXY_HOSTS) console.log(`Also accepting proxied requests for https://${h}`);
   console.log(`Listening on ${HOST} only. Player code runs as a sandboxed local process.`);
 });

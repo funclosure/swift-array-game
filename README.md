@@ -11,6 +11,8 @@ npm start            # PORT=8138 npm start for another port
 ```
 
 Then open http://localhost:8137. Needs Node ≥ 22 and Xcode's Swift; there are no npm dependencies. The server listens on 127.0.0.1 only. 
+From the owner's other tailnet devices (his choice, made 2026-12-13): run `npm run start:tailnet`, with `tailscale serve --bg --https=8137 http://127.0.0.1:8137` set up on this Mac. Then open https://<your-mac>.<tailnet>.ts.net:8137. The server still binds 127.0.0.1. It also accepts that one proxied host, and its `https` origin. That lets any device on the tailnet run Swift on this Mac, inside the sandbox. Plain `npm start` stays local-only.
+
 ## Player contract
 
 ```swift

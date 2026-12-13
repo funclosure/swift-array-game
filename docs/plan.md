@@ -38,6 +38,7 @@ func transform(_ array: [Int]) -> [Int] {
 
 - The server listens on `127.0.0.1` only.
 - Requests whose `Host` isn't `localhost`/`127.0.0.1` on our port are refused. That blocks DNS rebinding.
+- Exception, opted into by the owner on 2026-12-13 (this departs from the brief's "local machine only"): `npm run start:tailnet` also accepts `<your-mac>.<tailnet>.ts.net:8137` and its `https` origin, reached through `tailscale serve` on this Mac. Only devices on his tailnet can reach it.
 - `POST /api/run` needs `Content-Type: application/json` and a same-origin `Origin`. That stops another website open in the browser from making the Mac run code (CSRF).
 - Each submission gets its own temp dir under the system temp folder. The dir is deleted afterwards.
 - Compile timeout is 30 s. Each run is capped at 2 s. On timeout the whole process group is killed.
