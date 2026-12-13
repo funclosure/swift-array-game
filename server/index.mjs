@@ -7,7 +7,7 @@ import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { levels, levelById } from './levels.mjs';
 import { compileAndRun, LIMITS } from './runner.mjs';
-import { tips, suggest } from './coach.mjs';
+import { tips, suggest, chat } from './coach.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8137;
@@ -72,7 +72,7 @@ async function readSubmission(req, res) {
   }
   let payload;
   try {
-    payload = JSON.parse(await readBody(req, LIMITS.sourceBytes + 4096));
+    payload = JSON.parse(await readBody(req, LIMITS.sourceBytes + 256 * 1024));
   } catch {
     return send(res, 400, { error: 'Bad or oversized request body' });
   }
@@ -82,7 +82,14 @@ async function readSubmission(req, res) {
     return send(res, 400, { error: `Source must be text under ${LIMITS.sourceBytes / 1024} KB` });
   }
   if (waiting >= MAX_WAITING) return send(res, 429, { error: 'Too many submissions waiting; try again in a moment' });
-  return { level, source: payload.source, mode: payload.mode === 'code' ? 'code' : 'tips' };
+  const mode = ['code', 'chat'].includes(payload.mode) ? payload.mode : 'tips';
+  if (mode === 'chat') {
+    const ok = typeof payload.question === 'string' && payload.question.trim() && payload.question.length <= 2000 &&
+      Array.isArray(payload.history) && payload.history.length <= 30 &&
+      payload.history.every((m) => m && ['player', 'coach'].includes(m.role) && typeof m.text === 'string' && m.text.length <= 8000);
+    if (!ok) return send(res, 400, { error: 'Bad question or conversation' });
+  }
+  return { level, source: payload.source, mode, question: payload.question, history: payload.history };
 }
 
 // One coaching session at a time.
@@ -95,8 +102,9 @@ async function handleReview(req, res) {
   try {
     // Re-run the code so the tips are based on what swiftc actually did.
     const outcome = await enqueue(() => compileAndRun(sub.source, sub.level.cases));
-    const answer = sub.mode === 'code'
-      ? await suggest(sub.level, sub.source, outcome, (code) => enqueue(() => compileAndRun(code, sub.level.cases)))
+    const run = (code) => enqueue(() => compileAndRun(code, sub.level.cases));
+    const answer = sub.mode === 'code' ? await suggest(sub.level, sub.source, outcome, run)
+      : sub.mode === 'chat' ? await chat(sub.level, sub.source, outcome, sub.history.slice(-12), sub.question.trim(), run)
       : await tips(sub.level, sub.source, outcome);
     console.log(`[coach:${sub.mode}] ${sub.level.id}: ${answer.ok ? 'answered' : 'failed'} (${answer.ms} ms)`);
     send(res, 200, answer);

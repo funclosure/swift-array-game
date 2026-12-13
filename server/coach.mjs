@@ -43,6 +43,19 @@ Rules for the file:
 - If every case passes: show a more idiomatic, simpler, or more efficient version. If the code is
   already about as good as it gets, return it unchanged and say so in the bullet.`;
 
+const CHAT = `${GAME}
+
+The player is asking a follow-up question in a conversation with you about this level.
+The facts below are current: their code as it is now in the editor, and what happened when it
+was last compiled and run. Earlier messages may refer to older versions of the code.
+
+Answer the question directly and briefly (usually under 120 words). Format: short paragraphs or
+"- " bullets, backticks for inline code, **bold** sparingly. No headings.
+- Short Swift snippets go in \`\`\`swift blocks.
+- Write a complete replacement for the player's file only when they ask for code or a fix. Then put
+  the whole file (defining \`func transform(_ array: [Int]) -> [Int]\`, no top-level statements, no
+  print calls) in one \`\`\`swift block. It will be compiled, checked, and shown to them as a diff.`;
+
 function describe(level, source, outcome) {
   const lines = [`Level: ${level.title} - ${level.goal}`];
   if (!outcome.ok) {
@@ -104,7 +117,39 @@ function splitAnswer(text) {
   const blocks = [...text.matchAll(/```(?:swift)?[ \t]*\n([\s\S]*?)```/g)];
   if (!blocks.length) return null;
   const last = blocks[blocks.length - 1];
-  return { notes: text.slice(0, last.index).trim(), code: last[1].replace(/\s+$/, '') + '\n' };
+  return {
+    notes: text.slice(0, last.index).trim(),
+    without: (text.slice(0, last.index) + text.slice(last.index + last[0].length)).trim(),
+    code: last[1].replace(/\s+$/, '') + '\n',
+  };
+}
+
+function verifiedCode(code, level, run) {
+  return run(code).then((check) => {
+    const passed = check.ok ? check.results.filter((r) => r.status === 'pass').length : 0;
+    return { check, verified: { compiles: check.ok, passed, total: level.cases.length } };
+  });
+}
+
+// A follow-up question. history: [{ role: 'player' | 'coach', text }], oldest first.
+export async function chat(level, source, outcome, history, question, run) {
+  const started = Date.now();
+  try {
+    const convo = history.map((m) => `${m.role === 'player' ? 'Player' : 'Coach'}: ${m.text}`).join('\n\n');
+    const prompt = describe(level, source, outcome) +
+      (convo ? `\n\nConversation so far:\n\n${convo}` : '') +
+      `\n\nPlayer's new question: ${question}`;
+    const text = await askClaude(CHAT, prompt);
+    const answer = splitAnswer(text);
+    // Only a complete file (one that defines transform) becomes a checked diff.
+    if (answer && /func\s+transform\s*\(/.test(answer.code)) {
+      const { verified } = await verifiedCode(answer.code, level, run);
+      return { ok: true, text: answer.without, code: answer.code, verified, model: MODEL, ms: Date.now() - started };
+    }
+    return { ok: true, text, model: MODEL, ms: Date.now() - started };
+  } catch (e) {
+    return { ok: false, error: e.message, ms: Date.now() - started };
+  }
 }
 
 // Asks for code, then compiles and runs it on the level so the page can say whether

@@ -136,10 +136,20 @@ h1,h2,h3,p{margin:0}
 .coach-head .note{font-size:13px}
 .tipbtn{background:transparent;border:1px solid var(--accent);color:var(--accent);height:34px}
 .tipbtn:disabled{opacity:.6;cursor:progress}
-#tips:empty{display:none}
-#tips ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
-#tips code{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
-#tips .meta{color:var(--muted);font-size:12px;margin-top:6px}
+.thread{display:grid;gap:8px}
+.thread:empty{display:none}
+.msg{font-size:15px}
+.msg.you{justify-self:end;max-width:85%;background:var(--accent);color:var(--accent-ink);padding:6px 12px;border-radius:14px 14px 4px 14px;font-weight:500}
+.msg.coach p{margin:0 0 6px}
+.msg.coach ul{margin:0 0 6px;padding-left:20px;display:grid;gap:6px}
+.msg.coach code{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+.msg.coach .meta{color:var(--muted);font-size:12px;margin:6px 0 0}
+pre.snip{margin:4px 0 8px;background:var(--code);color:var(--code-ink);border-radius:8px;padding:8px 12px;font:13px/20px var(--mono);overflow:auto;white-space:pre}
+.ask{display:flex;gap:6px}
+.ask input{flex:1;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px;font:16px var(--sans)}
+.ask input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ask .btn{height:38px}
+.ask .btn:disabled{opacity:.6}
 .coach-actions{display:flex;gap:6px}
 .check{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;margin:8px 0 6px}
 .check.good{background:var(--pass-bg);color:var(--pass)}.check.bad{background:var(--warn-bg);color:var(--warn)}
@@ -252,7 +262,12 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
           <button class="btn tipbtn" id="codeBtn" type="button">Suggest code</button>
         </span>
       </div>
-      <div id="tips" aria-live="polite"></div>
+      <div id="thread" class="thread" aria-live="polite"></div>
+      <form class="ask" id="askForm" autocomplete="off">
+        <input id="askInput" type="text" placeholder="Ask the coach a follow-up…" aria-label="Ask the coach" maxlength="2000">
+        <button class="btn apply" id="askBtn" type="submit">Ask</button>
+        <button class="btn tipbtn" id="newChat" type="button" title="Start a new conversation">Clear</button>
+      </form>
     </div>
     <div id="results"></div>
   </section>
@@ -397,7 +412,7 @@ function select(id) {
   marks.clear(); paint(); renderLevels();
   setStatus('', 'Write <code>transform(_:)</code>, then press Run.');
   $('results').innerHTML = '';
-  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = $('codeBtn').disabled = false;
+  if (typeof resetCoach === 'function') resetCoach();
 }
 $('hintBtn').addEventListener('click', () => { $('hint').hidden = !$('hint').hidden; });
 let resetArmed = null;
@@ -526,7 +541,6 @@ async function run() {
   const btn = $('run');
   btn.disabled = true;
   setStatus('', engine === 'mac' ? 'Compiling on the Mac…' : 'Compiling…');
-  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = $('codeBtn').disabled = false; // tips were for the previous code
   await new Promise((r) => setTimeout(r, 16)); // let the status paint
   try { await (engine === 'mac' ? runOnMac() : runInPage()); }
   catch (err) { setStatus('fail', 'Something went wrong while running: ' + esc(err.message)); console.error(err); }
@@ -534,16 +548,28 @@ async function run() {
 }
 $('run').addEventListener('click', run);
 
-// Coach: ask a headless Claude session (via the local server) for tips.
-function renderTips(text) {
-  const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
-  const items = [];
-  for (const line of text.split('\n')) {
-    if (/^\s*[-*•]\s+/.test(line)) items.push(line.replace(/^\s*[-*•]\s+/, ''));
-    else if (line.trim() && items.length) items[items.length - 1] += ' ' + line.trim();
-    else if (line.trim()) items.push(line.trim());
-  }
-  return '<ul>' + items.map((t) => `<li>${inline(t)}</li>`).join('') + '</ul>';
+// Coach: a short conversation with a headless Claude session, via the local server.
+// Markdown-lite: ```code``` blocks, "- " bullets, paragraphs, `code`, **bold**, *italic*.
+function md(text) {
+  const inline = (t) => esc(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>');
+  const parts = text.split(/```[a-zA-Z]*[ \t]*\n([\s\S]*?)```/g);
+  return parts.map((p, i) => {
+    if (i % 2) return `<pre class="snip">${hlLine(p.replace(/\n$/, ''))}</pre>`;
+    let html = '', list = [], para = [];
+    const flushP = () => { if (para.length) html += `<p>${inline(para.join(' '))}</p>`; para = []; };
+    const flushL = () => { if (list.length) html += '<ul>' + list.map((t) => `<li>${inline(t)}</li>`).join('') + '</ul>'; list = []; };
+    for (const line of p.split('\n')) {
+      if (/^\s*[-*•]\s+/.test(line)) { flushP(); list.push(line.replace(/^\s*[-*•]\s+/, '')); }
+      else if (!line.trim()) { flushP(); flushL(); }
+      else if (list.length && /^\s+/.test(line)) list[list.length - 1] += ' ' + line.trim();
+      else { flushL(); para.push(line.trim()); }
+    }
+    flushP(); flushL();
+    return html;
+  }).join('');
 }
 // Line diff (LCS), fine for files of a few hundred lines.
 function lineDiff(a, b) {
@@ -560,53 +586,93 @@ function lineDiff(a, b) {
   }
   return out;
 }
-const hlLine = (t) => highlight(t).replace(/\n $/, '');
+function hlLine(t) { return highlight(t).replace(/\n $/, ''); }
 function diffHTML(rows) {
   return '<div class="diff">' + rows.map(([k, t]) =>
     `<div class="${k === '+' ? 'add' : k === '-' ? 'del' : ''}"><span class="sg">${k === ' ' ? '' : k === '+' ? '+' : '−'}</span><span>${hlLine(t) || ' '}</span></div>`).join('') + '</div>';
 }
 
-let tipsFor = 0;
-let suggestion = null; // { code, before }
-async function askCoach(mode) {
-  if (!current) return;
-  const out = $('tips');
-  const ticket = ++tipsFor;
+// The thread for the current level: what the player asked and what the coach said.
+// history (sent to the server) keeps raw text; suggestions remember code for Apply/Undo.
+let history = [];
+const suggestions = new Map();
+let coachTicket = 0, coachBusy = false;
+const thread = $('thread');
+
+function resetCoach() {
+  coachTicket++; history = []; suggestions.clear();
+  thread.innerHTML = ''; setCoachBusy(false);
+}
+function setCoachBusy(b) {
+  coachBusy = b;
+  $('tipsBtn').disabled = $('codeBtn').disabled = $('askBtn').disabled = b;
+}
+function addMsg(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.innerHTML = html;
+  thread.append(d);
+  d.scrollIntoView({ block: 'nearest' });
+  return d;
+}
+function suggestionHTML(id, source, data) {
+  const v = data.verified;
+  const good = v.compiles && v.passed === v.total;
+  const check = `<span class="check ${good ? 'good' : 'bad'}">${good ? `Checked on the Mac: passes all ${v.total}` : v.compiles ? `Checked on the Mac: passes ${v.passed} of ${v.total}` : 'Checked on the Mac: does not compile'}</span>`;
+  const rows = lineDiff(source, data.code);
+  if (!rows.some(([k]) => k !== ' ')) return check + '<p class="same-note">No changes to your code.</p>';
+  suggestions.set(id, { code: data.code, before: source });
+  return check + diffHTML(rows) + `<div class="diff-actions"><button class="btn apply" type="button" data-apply="${id}">Apply to editor</button></div>`;
+}
+async function askCoach(mode, question) {
+  if (!current || coachBusy) return;
   const levelId = current.id;
   const source = code.value;
-  $('tipsBtn').disabled = $('codeBtn').disabled = true;
-  out.innerHTML = `<p class="note">${mode === 'code' ? 'Claude is writing code, then the Mac checks it…' : 'Claude is reading your code…'}</p>`;
+  const ticket = ++coachTicket;
+  const label = mode === 'tips' ? 'Tips, please.' : mode === 'code' ? 'Suggest code.' : question;
+  addMsg('you', esc(label));
+  const pending = addMsg('coach', `<p class="note">${mode === 'code' ? 'Claude is writing code, then the Mac checks it…' : 'Claude is thinking…'}</p>`);
+  setCoachBusy(true);
+  const prior = history.slice();
   try {
-    const res = await fetch('/api/tips', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ levelId, source, mode }) });
+    const body = { levelId, source, mode };
+    if (mode === 'chat') { body.question = question; body.history = prior; }
+    const res = await fetch('/api/tips', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({ error: `The server answered ${res.status}` }));
-    if (ticket !== tipsFor || current.id !== levelId) return;
-    const meta = data.ok ? `<p class="meta">Claude (${esc(data.model)}) · ${(data.ms / 1000).toFixed(1)} s${data.attempts > 1 ? ' · fixed on a second try' : ''}</p>` : '';
-    if (!res.ok || !data.ok) { out.innerHTML = `<p class="note">${esc(data.error || 'No answer this time.')}</p>`; return; }
-    if (mode === 'tips') { out.innerHTML = renderTips(data.tips) + meta; return; }
-    const v = data.verified;
-    const good = v.compiles && v.passed === v.total;
-    const check = `<span class="check ${good ? 'good' : 'bad'}">${good ? `Checked on the Mac: passes all ${v.total}` : v.compiles ? `Checked on the Mac: passes ${v.passed} of ${v.total}` : 'Checked on the Mac: does not compile'}</span>`;
-    const rows = lineDiff(source, data.code);
-    const changed = rows.some(([k]) => k !== ' ');
-    suggestion = { code: data.code, before: source };
-    out.innerHTML = (data.notes ? renderTips(data.notes) : '') + check +
-      (changed ? diffHTML(rows) + `<div class="diff-actions"><button class="btn apply" type="button" data-coach="apply">Apply to editor</button></div>`
-               : '<p class="same-note">No changes suggested.</p>') + meta;
+    if (ticket !== coachTicket || current.id !== levelId) return;
+    if (!res.ok || !data.ok) { pending.innerHTML = `<p class="note">${esc(data.error || 'No answer this time.')}</p>`; return; }
+    const meta = `<p class="meta">Claude (${esc(data.model)}) · ${(data.ms / 1000).toFixed(1)} s${data.attempts > 1 ? ' · fixed on a second try' : ''}</p>`;
+    const id = 's' + ticket;
+    const text = mode === 'tips' ? data.tips : mode === 'code' ? data.notes : data.text;
+    pending.innerHTML = (text ? md(text) : '') + (data.code ? suggestionHTML(id, source, data) : '') + meta;
+    history.push({ role: 'player', text: label });
+    history.push({ role: 'coach', text: (text || '') + (data.code ? '\n\n```swift\n' + data.code + '```' : '') });
+    pending.scrollIntoView({ block: 'nearest' });
   } catch {
-    if (ticket === tipsFor) out.innerHTML = '<p class="note">Could not reach the server on the Mac.</p>';
+    if (ticket === coachTicket) pending.innerHTML = '<p class="note">Could not reach the server on the Mac.</p>';
   } finally {
-    if (ticket === tipsFor) $('tipsBtn').disabled = $('codeBtn').disabled = false;
+    if (ticket === coachTicket) setCoachBusy(false);
   }
 }
 $('tipsBtn').addEventListener('click', () => askCoach('tips'));
 $('codeBtn').addEventListener('click', () => askCoach('code'));
-$('tips').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-coach]');
-  if (!b || !suggestion) return;
-  const undo = b.dataset.coach === 'undo';
-  code.value = undo ? suggestion.before : suggestion.code;
+$('askForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('askInput').value.trim();
+  if (!q || coachBusy) return;
+  $('askInput').value = '';
+  askCoach('chat', q);
+});
+$('newChat').addEventListener('click', resetCoach);
+thread.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-apply]');
+  if (!b) return;
+  const sgn = suggestions.get(b.dataset.apply);
+  if (!sgn) return;
+  const undo = b.dataset.state === 'applied';
+  code.value = undo ? sgn.before : sgn.code;
   marks.clear(); paint(); saveCode();
-  b.dataset.coach = undo ? 'apply' : 'undo';
+  b.dataset.state = undo ? '' : 'applied';
   b.textContent = undo ? 'Apply to editor' : 'Undo';
   b.className = undo ? 'btn apply' : 'btn tipbtn';
 });
