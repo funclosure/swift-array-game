@@ -134,6 +134,23 @@ h1,h2,h3,p{margin:0}
 .run:disabled{opacity:.6;cursor:progress}
 .ed{display:flex;font-size:14px;line-height:22px;flex:1;min-height:0;overflow:auto;cursor:text}
 .gut{margin:0;padding:12px 10px 12px 12px;text-align:right;color:var(--code-muted);user-select:none;min-width:44px;border-right:1px solid #2c2d36;font:inherit;font-family:var(--mono);align-self:stretch;min-height:100%}
+.gut .s{color:#b4a2ff;font-weight:700}.gut .x{color:#ff6b5e;font-weight:700}
+.squigs{position:absolute;inset:0;pointer-events:none}
+.sq{position:absolute;height:3px;background:radial-gradient(circle,#a28cff 0.9px,transparent 1.1px) 0 0/4px 3px repeat-x}
+.sq.x{background-image:radial-gradient(circle,#ff6b5e 0.9px,transparent 1.1px)}
+.lintbar{flex:none;border-top:1px solid #2c2d36;font:13px/1.4 var(--sans);color:#c9c9d1}
+.lintbar:empty{display:none}
+.lsum{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:inherit;font:inherit;padding:7px 14px;text-align:left;cursor:pointer}
+.lsum .dot{width:8px;height:8px;border-radius:50%;background:#a28cff;flex:none}
+.lsum .dot.ok{background:#6fdc8c}.lsum .dot.x{background:#ff6b5e}
+.lsum .first{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--code-muted)}
+.lsum .first code,.litem code{font:12px var(--mono);color:#e6e6ea}
+.lsum .more{color:var(--code-muted);flex:none}
+.llist{max-height:116px;overflow:auto;padding:0 6px 6px}
+.litem{display:flex;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:4px 8px;border-radius:6px;cursor:pointer}
+.litem:hover{background:#2a2b35}
+.litem .ln{font:12px var(--mono);color:var(--code-muted);min-width:34px;flex:none;padding-top:1px}
+.litem.x .ln{color:#ff6b5e}
 .gut .e{color:#ff6b5e;font-weight:700}.gut .w{color:#ffcf5c;font-weight:700}
 .codebox{flex:1;overflow-x:auto;overflow-y:hidden}
 .inner{position:relative;display:inline-block;min-width:100%}
@@ -313,6 +330,7 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
       <div class="edbar">
         <span class="file">player.swift</span>
         <button class="btn ghostbtn" id="hintBtn" type="button">Hint</button>
+        <button class="btn ghostbtn" id="fmtBtn" type="button" data-engine="mac" hidden title="Fix indentation and spacing (⌃I)">Format</button>
         <button class="btn ghostbtn" id="reset" type="button">Reset</button>
         <button class="btn run" id="run" type="button">Run <kbd id="kbd">⌘↵</kbd></button>
       </div>
@@ -320,8 +338,9 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
       <div class="ac" id="ac" hidden></div>
       <div class="ed" id="ed">
         <pre class="gut" id="gut" aria-hidden="true">1</pre>
-        <div class="codebox"><div class="inner"><span id="measure" class="measure" aria-hidden="true">0000000000</span><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
+        <div class="codebox"><div class="inner"><span id="measure" class="measure" aria-hidden="true">0000000000</span><pre class="hl" id="hl" aria-hidden="true"></pre><div class="squigs" id="squigs" aria-hidden="true"></div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
       </div>
+      <div class="lintbar" id="lintbar" data-engine="mac" hidden aria-live="polite"></div>
     </section>
   </div>
 
@@ -425,13 +444,104 @@ function paint() {
   hl.innerHTML = highlight(code.value);
   const n = code.value.split('\n').length;
   let g = '';
-  for (let i = 1; i <= n; i++) { const m = marks.get(i); g += (i > 1 ? '\n' : '') + (m ? `<span class="${m}">${i}</span>` : i); }
+  for (let i = 1; i <= n; i++) { const m = marks.get(i) || lintMarks.get(i); g += (i > 1 ? '\n' : '') + (m ? `<span class="${m}">${i}</span>` : i); }
   gut.innerHTML = g;
+  paintSquigs();
+}
+// Lint underlines: a dotted line under the token each hint points at.
+let lintItems = [], lintMarks = new Map();
+function paintSquigs() {
+  const box = $('squigs');
+  if (!lintItems.length) { box.innerHTML = ''; return; }
+  const cw = $('measure').getBoundingClientRect().width / 10 || 8.4;
+  const lines = code.value.split('\n');
+  box.innerHTML = lintItems.map((it) => {
+    const text = lines[it.line - 1];
+    if (text === undefined) return '';
+    let start = Math.max(0, Math.min(it.column - 1, text.length));
+    if (it.rule === 'Indentation') start = text.length - text.trimStart().length;
+    const tok = /^(\w+|\S)/.exec(text.slice(start));
+    const len = tok ? tok[0].length : 1;
+    return `<div class="sq${it.severity === 'error' ? ' x' : ''}" style="left:${16 + start * cw}px;top:${12 + (it.line - 1) * 22 + 19}px;width:${Math.max(1, len) * cw}px"></div>`;
+  }).join('');
 }
 function saveCode() { if (current) store.set('code:' + current.id, code.value); }
-code.addEventListener('input', () => { marks.clear(); paint(); saveCode(); });
+
+// ---------- lint (Mac only): swift-format + SwiftLint while you type ----------
+let lintSeq = 0, lintTimer = 0, lintOpen = false;
+const mdInline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+function scheduleLint(delay = 500) {
+  clearTimeout(lintTimer);
+  if (engine !== 'mac') return;
+  lintTimer = setTimeout(runLint, delay);
+}
+async function runLint() {
+  const source = code.value, seq = ++lintSeq;
+  try {
+    const r = await fetch('/api/lint', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source }) });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (seq !== lintSeq || code.value !== source) return;
+    showLint(d.items || []);
+  } catch {}
+}
+function showLint(items) {
+  lintItems = items;
+  lintMarks = new Map();
+  for (const it of items) if (it.severity === 'error' || !lintMarks.has(it.line)) lintMarks.set(it.line, it.severity === 'error' ? 'x' : 's');
+  paint();
+  const bar = $('lintbar');
+  if (!items.length) {
+    bar.innerHTML = `<div class="lsum" role="status"><span class="dot ok"></span><span class="first">Style looks good</span></div>`;
+    return;
+  }
+  const errs = items.filter((i) => i.severity === 'error').length;
+  const fixable = items.some((i) => i.formatFixes);
+  const label = errs ? `${errs} syntax ${errs === 1 ? 'error' : 'errors'}` : `${items.length} style ${items.length === 1 ? 'hint' : 'hints'}`;
+  bar.innerHTML = `<button type="button" class="lsum" aria-expanded="${lintOpen}"><span class="dot${errs ? ' x' : ''}"></span><b>${label}</b>` +
+    `<span class="first">Line ${items[0].line}: ${mdInline(items[0].message)}</span>` +
+    `<span class="more">${fixable ? 'Format fixes spacing · ' : ''}${lintOpen ? 'Hide ▴' : 'Show ▾'}</span></button>` +
+    (lintOpen ? `<div class="llist">${items.map((it, i) => `<button type="button" class="litem${it.severity === 'error' ? ' x' : ''}" data-li="${i}"><span class="ln">L${it.line}</span><span>${mdInline(it.message)}</span></button>`).join('')}</div>` : '');
+}
+$('lintbar').addEventListener('click', (e) => {
+  const it = e.target.closest('[data-li]');
+  if (it) { const x = lintItems[it.dataset.li]; jump(x.line, x.column); return; }
+  if (e.target.closest('.lsum')) { lintOpen = !lintOpen; showLint(lintItems); }
+});
+function clearLint() { lintItems = []; lintMarks = new Map(); $('lintbar').innerHTML = ''; }
+
+async function formatCode() {
+  if (engine !== 'mac') return;
+  const before = code.value;
+  const pos = code.selectionStart;
+  const lineNo = before.slice(0, pos).split('\n').length - 1;
+  const oldLine = before.split('\n')[lineNo] || '';
+  const colInText = Math.max(0, (pos - before.lastIndexOf('\n', pos - 1) - 1) - (oldLine.length - oldLine.trimStart().length));
+  const b = $('fmtBtn');
+  b.disabled = true;
+  try {
+    const r = await fetch('/api/format', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: before }) });
+    const d = await r.json();
+    if (code.value !== before) return;
+    if (!d.ok) { b.textContent = 'Fix errors first'; setTimeout(() => { b.textContent = 'Format'; }, 1800); return; }
+    if (d.source === before) return;
+    code.focus();
+    code.select();
+    if (!document.execCommand('insertText', false, d.source)) { code.value = d.source; code.dispatchEvent(new Event('input')); }
+    const lines = d.source.split('\n');
+    const ln = Math.min(lineNo, lines.length - 1);
+    let p = 0;
+    for (let i = 0; i < ln; i++) p += lines[i].length + 1;
+    const indent = lines[ln].length - lines[ln].trimStart().length;
+    p += Math.min(lines[ln].length, indent + colInText);
+    code.setSelectionRange(p, p);
+  } catch {} finally { b.disabled = false; }
+}
+$('fmtBtn').addEventListener('click', formatCode);
+code.addEventListener('input', () => { marks.clear(); paint(); saveCode(); scheduleLint(); });
 code.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
+  if (e.ctrlKey && !e.metaKey && (e.key === 'i' || e.key === 'I')) { e.preventDefault(); formatCode(); return; }
   const { selectionStart: s, selectionEnd: t, value } = code;
   const lineStart = value.lastIndexOf('\n', s - 1) + 1;
   if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -495,7 +605,7 @@ function select(id) {
   code.value = store.get('code:' + current.id, STARTER);
   $('hint').hidden = true;
   $('hint').innerHTML = current.hint;
-  marks.clear(); paint(); renderLevels();
+  marks.clear(); if (typeof clearLint === 'function') { clearLint(); scheduleLint(50); } paint(); renderLevels();
   setStatus('', 'Write <code>transform(_:)</code>, then press Run.');
   $('results').innerHTML = '';
   if (typeof resetCoach === 'function') resetCoach();
@@ -1029,6 +1139,7 @@ function setEngine(e) {
   engine = e;
   document.querySelectorAll('[data-engine]').forEach((n) => { n.hidden = n.dataset.engine !== e; });
   renderLevels();
+  if (e === 'mac') scheduleLint(50);
 }
 const savedLevel = store.get('level', LEVELS[0].id);
 renderLevels();

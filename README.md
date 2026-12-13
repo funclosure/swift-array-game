@@ -41,3 +41,11 @@ On the local server, **Get tips** sends your code to `POST /api/tips`. The serve
 On the Mac, **✦ New** in the level bar asks Claude for a new level: easier, same or harder than what you've solved, with an optional theme ("something with Set"). The server (`server/designer.mjs`) sends Claude the existing levels and your solved code, and Claude replies with a title, goal, hint, Methods-tab tools, 4–6 inputs and a reference solution in Swift. The Mac compiles and runs that reference to produce the expected outputs, so targets come from real Swift. A level whose reference doesn't compile, crashes, or leaves the first array unchanged is rejected, and Claude gets one retry with the reason. It takes about 7 s.
 
 Made levels are saved in `data/generated-levels.json` (gitignored), with the reference kept on the server only. The page lists them after the built-in levels, marked ✦, with a **Remove level** button.
+
+## Lint and Format
+
+On the Mac the editor checks style while you type (half a second after you stop). `POST /api/lint` runs two tools on the code, in a temp dir, without running it:
+- **swift-format** (ships with Xcode): indentation and spacing at 4 spaces, plus syntax errors before you press Run.
+- **SwiftLint** (Homebrew, optional): a curated list of about 30 beginner-friendly rules (`for … where`, `isEmpty`, `contains`, `min()` over `sorted().first`, trailing closures, `+=`, avoiding `!`…), with friendlier wording in `server/lint.mjs`.
+
+Hints show as dotted underlines and purple line numbers, and in a bar under the editor (click a hint to jump to it). **Format** (or Ctrl+I) runs `swift-format format` and keeps Undo working.

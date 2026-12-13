@@ -9,6 +9,7 @@ import { levels, levelById } from './levels.mjs';
 import { compileAndRun, LIMITS } from './runner.mjs';
 import { tips, suggest, chat } from './coach.mjs';
 import { complete } from './lsp.mjs';
+import { lint, format } from './lint.mjs';
 import { loadGenerated, generatedLevels, publicLevel, designLevel, removeGenerated } from './designer.mjs';
 
 await loadGenerated();
@@ -176,6 +177,18 @@ async function handleRemoveLevel(req, res) {
   send(res, 200, { removed: await removeGenerated(p.id) });
 }
 
+// Style hints and formatting. Same origin rules; the code is only parsed, never run.
+async function handleLint(req, res, which) {
+  const p = await readJSON(req, res, LIMITS.sourceBytes + 1024);
+  if (!p) return;
+  if (typeof p.source !== 'string' || Buffer.byteLength(p.source) > LIMITS.sourceBytes) return send(res, 400, { error: 'Bad source' });
+  try {
+    send(res, 200, await (which === 'lint' ? lint(p.source) : format(p.source)));
+  } catch (e) {
+    send(res, e.busy ? 429 : 500, { error: e.busy ? 'busy' : e.message });
+  }
+}
+
 async function handleRun(req, res) {
   const sub = await readSubmission(req, res);
   if (!sub || res.headersSent) return;
@@ -226,6 +239,10 @@ const server = createServer(async (req, res) => {
     }
     if (pathname === '/api/levels' && req.method === 'GET') {
       return send(res, 200, { levels: allLevels() });
+    }
+    if (pathname === '/api/lint' || pathname === '/api/format') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+      return await handleLint(req, res, pathname === '/api/lint' ? 'lint' : 'format');
     }
     if (pathname === '/api/levels/new' || pathname === '/api/levels/remove') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
