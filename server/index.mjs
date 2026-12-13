@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { levels, levelById } from './levels.mjs';
 import { compileAndRun, LIMITS } from './runner.mjs';
 import { tips, suggest, chat } from './coach.mjs';
+import { complete } from './lsp.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8137;
@@ -116,6 +117,26 @@ async function handleReview(req, res) {
   }
 }
 
+// Autocomplete from sourcekit-lsp. Same origin rules as the other POST endpoints.
+async function handleComplete(req, res) {
+  if (!ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, { error: 'Forbidden origin' });
+  if (!(req.headers['content-type'] || '').startsWith('application/json')) return send(res, 415, { error: 'Expected application/json' });
+  let p;
+  try { p = JSON.parse(await readBody(req, LIMITS.sourceBytes + 4096)); } catch { return send(res, 400, { error: 'Bad request body' }); }
+  if (!p || typeof p.doc !== 'string' || !/^[a-z0-9]{8,32}$/.test(p.doc) || typeof p.source !== 'string' ||
+      Buffer.byteLength(p.source) > LIMITS.sourceBytes || !Number.isInteger(p.line) || !Number.isInteger(p.character) ||
+      p.line < 0 || p.character < 0) {
+    return send(res, 400, { error: 'Bad completion request' });
+  }
+  try {
+    const items = await complete(p.doc, p.source, p.line, p.character, !!p.afterDot);
+    send(res, 200, { items });
+  } catch (err) {
+    console.error('[complete]', err.message);
+    send(res, 200, { items: [], error: err.message });
+  }
+}
+
 async function handleRun(req, res) {
   const sub = await readSubmission(req, res);
   if (!sub || res.headersSent) return;
@@ -155,6 +176,10 @@ const server = createServer(async (req, res) => {
     if (pathname === '/api/run') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
       return await handleRun(req, res);
+    }
+    if (pathname === '/api/complete') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+      return await handleComplete(req, res);
     }
     if (pathname === '/api/tips') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });

@@ -67,7 +67,7 @@ h1,h2,h3,p{margin:0}
   .editor{flex:1;min-height:0}
   .out{overflow:auto;min-height:0}
 }
-@media(max-width:999px){.app{grid-template-columns:minmax(0,1fr)}.ed{min-height:300px}}
+@media(max-width:999px){.app{grid-template-columns:minmax(0,1fr)}.app .ed{min-height:300px}}
 
 .board{background:var(--board);color:var(--board-ink);border-radius:14px;padding:14px 16px;display:grid;gap:10px;border:1px solid #2a2b33}
 .bhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -121,7 +121,38 @@ h1,h2,h3,p{margin:0}
 .hint code{color:#fff}
 
 .out{padding:14px;display:flex;flex-direction:column;gap:10px}
-.out h2{font-size:15px;font-weight:700}
+.tabpane{display:flex;flex-direction:column;gap:10px}
+.tabpane[hidden]{display:none}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px -2px 2px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px 8px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.mgroup{display:grid;gap:6px;margin-bottom:8px}
+.mgroup h3{font-size:14px;font-weight:800;margin:4px 0 0}
+.mgroup.here{background:light-dark(#fff8f4,#1f1a1a);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.gnote{color:var(--muted);font-size:13px;margin:0}
+.gnote code,.gnote kbd{font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.mref{border-top:1px solid var(--line);padding:7px 0 3px;display:grid;gap:2px}
+.mgroup.here .mref:first-of-type{border-top:0}
+.mref.star .sig::after{content:"  ★ this level";color:var(--accent);font:700 11px var(--sans)}
+.mref p{margin:0;font-size:14px}
+.mref .sig{font-size:13.5px;font-weight:600}
+.mref .ex{font-size:12.5px;color:var(--muted);white-space:pre-wrap}
+.mref code .k,.mref code .ty,.mref code .d,.mref code .f,.mref code .v,.mref code .s{filter:light-dark(brightness(.62) saturate(1.4),none)}
+.mref .arrow{color:var(--muted);margin:0 6px}.mref .res{color:var(--ink);font-weight:600}
+.measure{position:absolute;visibility:hidden;white-space:pre;font:inherit;font-family:var(--mono);font-variant-ligatures:none;left:0;top:0}
+.editor{position:relative}
+.ac{position:absolute;z-index:5;width:min(440px,92%);background:#24252e;color:var(--code-ink);border:1px solid #3a3b46;border-radius:10px;
+  box-shadow:0 14px 32px rgb(0 0 0 / .45);overflow:hidden;font:13px/1.4 var(--mono);font-variant-ligatures:none}
+.ac[hidden]{display:none}
+.aclist{max-height:224px;overflow:auto;padding:4px}
+.aci{display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.aci.on{background:#3d5a8a}
+.acn{overflow:hidden;text-overflow:ellipsis;flex:1}
+.acd{color:var(--code-muted);font-size:12px;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+.acdoc{border-top:1px solid #3a3b46;padding:7px 10px;color:#c9c9d1;font:13px/1.45 var(--sans)}
+.acdoc code{font:12.5px var(--mono);color:#fff}
+.acdoc .acsig{display:block;color:var(--code-muted);margin-bottom:3px;font-size:12px}
+.achelp{color:var(--code-muted);font:11.5px var(--sans);padding:4px 10px 6px;border-top:1px solid #3a3b46}
 .status{padding:10px 12px;border-radius:10px;background:var(--bg);font-weight:600}
 .status small{display:block;font-weight:400;color:var(--muted);margin-top:2px;font-size:13px}
 .status.pass{background:var(--pass-bg);color:var(--pass)}
@@ -244,15 +275,20 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
         <button class="btn run" id="run" type="button">Run <kbd id="kbd">⌘↵</kbd></button>
       </div>
       <p class="hint" id="hint" hidden></p>
+      <div class="ac" id="ac" hidden></div>
       <div class="ed" id="ed">
         <pre class="gut" id="gut" aria-hidden="true">1</pre>
-        <div class="codebox"><div class="inner"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
+        <div class="codebox"><div class="inner"><span id="measure" class="measure" aria-hidden="true">0000000000</span><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
       </div>
     </section>
   </div>
 
   <section class="card out" aria-live="polite">
-    <h2>Result</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="result" aria-selected="true">Result</button>
+      <button type="button" role="tab" data-tab="methods" aria-selected="false">Methods</button>
+    </div>
+    <div id="tab-result" class="tabpane">
     <div class="status" id="status">Write <code>transform(_:)</code>, then press Run.</div>
     <div class="coach" data-engine="mac" hidden>
       <div class="coach-head">
@@ -270,6 +306,8 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
       </form>
     </div>
     <div id="results"></div>
+    </div>
+    <div id="tab-methods" class="tabpane" hidden><div id="methods"></div></div>
   </section>
 </main>
 
@@ -413,6 +451,7 @@ function select(id) {
   setStatus('', 'Write <code>transform(_:)</code>, then press Run.');
   $('results').innerHTML = '';
   if (typeof resetCoach === 'function') resetCoach();
+  if (typeof renderMethods === 'function' && !$('tab-methods').hidden) renderMethods();
 }
 $('hintBtn').addEventListener('click', () => { $('hint').hidden = !$('hint').hidden; });
 let resetArmed = null;
@@ -540,6 +579,7 @@ async function run() {
   running = true;
   const btn = $('run');
   btn.disabled = true;
+  showTab('result');
   setStatus('', engine === 'mac' ? 'Compiling on the Mac…' : 'Compiling…');
   await new Promise((r) => setTimeout(r, 16)); // let the status paint
   try { await (engine === 'mac' ? runOnMac() : runInPage()); }
@@ -547,6 +587,202 @@ async function run() {
   finally { btn.disabled = false; running = false; }
 }
 $('run').addEventListener('click', run);
+// ---------- training wheels: method reference + autocomplete ----------
+// \u0001…\u0002 marks the text selected after inserting a completion.
+const METHODS = [
+  { group: 'Make a new array', note: 'These return a new array. The original stays the same.', items: [
+    { id: 'map', sig: 'map { $0 … }', insert: 'map { \u0001$0\u0002 }', doc: 'Transform every element.', ex: '[1, 2, 3].map { $0 * 2 }', out: '[2, 4, 6]' },
+    { id: 'filter', sig: 'filter { $0 … }', insert: 'filter { \u0001$0\u0002 }', doc: 'Keep the elements that pass a test.', ex: '[1, 2, 3, 4].filter { $0 > 2 }', out: '[3, 4]' },
+    { id: 'reversed', sig: 'reversed()', insert: 'reversed()', doc: 'The elements in reverse order. Wrap in Array(…) to store it.', ex: 'Array([1, 2, 3].reversed())', out: '[3, 2, 1]' },
+    { id: 'sorted', sig: 'sorted()  ·  sorted(by: >)', insert: 'sorted()', doc: 'A sorted copy, ascending, or by your own rule.', ex: '[3, 1, 2].sorted(by: >)', out: '[3, 2, 1]' },
+    { id: 'reduce', sig: 'reduce(start) { $0 + $1 }', insert: 'reduce(\u00010\u0002) { $0 + $1 }', doc: 'Combine every element into one value.', ex: '[1, 2, 3].reduce(0, +)', out: '6' },
+    { id: 'dropFirst', sig: 'dropFirst()  ·  dropLast()', insert: 'dropFirst()', doc: 'Everything except the first (or last) element.', ex: 'Array([1, 2, 3].dropFirst())', out: '[2, 3]' },
+    { id: 'prefix', sig: 'prefix(n)  ·  suffix(n)', insert: 'prefix(\u00011\u0002)', doc: 'The first (or last) n elements.', ex: 'Array([1, 2, 3].prefix(2))', out: '[1, 2]' },
+    { id: 'enumerated', sig: 'enumerated()', insert: 'enumerated()', doc: 'Pairs of (offset, element), handy in a for loop.', ex: 'for (i, x) in array.enumerated() { }', out: '' },
+    { id: 'plus', sig: 'a + b', doc: 'Join two arrays.', ex: '[1, 2] + [3]', out: '[1, 2, 3]' },
+    { id: 'zip', sig: 'zip(a, b)', doc: 'Walk two sequences side by side.', ex: 'zip([1, 2], [10, 20]).map { $0 + $1 }', out: '[11, 22]' },
+  ] },
+  { group: 'Change an array in place', note: 'These need a var. The parameter array is a let, so copy it first: var result = array', items: [
+    { id: 'append', sig: 'append(x)', insert: 'append(\u0001x\u0002)', doc: 'Add an element at the end.', ex: 'result.append(4)', out: '[1, 2, 3, 4]' },
+    { id: 'insert', sig: 'insert(x, at: i)', insert: 'insert(\u0001x\u0002, at: 0)', doc: 'Add an element at a position; later ones shift right.', ex: 'result.insert(0, at: 0)', out: '[0, 1, 2, 3]' },
+    { id: 'remove', sig: 'remove(at: i)', insert: 'remove(at: \u0001i\u0002)', doc: 'Remove and return the element at a position.', ex: 'result.remove(at: 0)', out: 'returns 1' },
+    { id: 'removeFirst', sig: 'removeFirst()  ·  removeLast()', insert: 'removeFirst()', doc: 'Remove and return the first (or last) element. Crashes if empty.', ex: 'result.removeFirst()', out: 'returns 1' },
+    { id: 'removeAll', sig: 'removeAll { $0 … }', insert: 'removeAll { \u0001$0\u0002 }', doc: 'Remove every element that passes a test.', ex: 'result.removeAll { $0 < 2 }', out: '[2, 3]' },
+    { id: 'swapAt', sig: 'swapAt(i, j)', insert: 'swapAt(\u0001i\u0002, j)', doc: 'Swap two positions.', ex: 'result.swapAt(0, 2)', out: '[3, 2, 1]' },
+    { id: 'sort', sig: 'sort()  ·  reverse()', insert: 'sort()', doc: 'Sort or reverse the array itself.', ex: 'result.sort()', out: '[1, 2, 3]' },
+  ] },
+  { group: 'Ask about an array', items: [
+    { id: 'count', sig: 'count  ·  isEmpty', insert: 'count', doc: 'How many elements; whether there are none.', ex: '[1, 2, 3].count', out: '3' },
+    { id: 'first', sig: 'first  ·  last', insert: 'first', doc: 'The first (or last) element, or nil when empty. Unwrap with if let, guard let, or ??', ex: '[].first ?? 0', out: '0' },
+    { id: 'contains', sig: 'contains(x)  ·  contains { $0 … }', insert: 'contains(\u0001x\u0002)', doc: 'Is this element (or one that passes a test) in there?', ex: '[1, 2, 3].contains(2)', out: 'true' },
+    { id: 'firstIndex', sig: 'firstIndex(of: x)', insert: 'firstIndex(of: \u0001x\u0002)', doc: 'Where an element first appears, or nil.', ex: '[5, 6, 5].firstIndex(of: 5)', out: 'Optional(0)' },
+    { id: 'min', sig: 'min()  ·  max()', insert: 'min()', doc: 'Smallest (or largest) element, or nil when empty.', ex: '[3, 1, 2].min()', out: 'Optional(1)' },
+    { id: 'allSatisfy', sig: 'allSatisfy { $0 … }', insert: 'allSatisfy { \u0001$0\u0002 }', doc: 'Does every element pass a test?', ex: '[2, 4].allSatisfy { $0 % 2 == 0 }', out: 'true' },
+    { id: 'indices', sig: 'indices', insert: 'indices', doc: 'The valid positions, 0..<count.', ex: 'for i in array.indices { }', out: '' },
+  ] },
+  { group: 'Loops and numbers', items: [
+    { id: 'for-in', sig: 'for x in array { }', doc: 'Visit every element in order.', ex: 'for x in array { total += x }', out: '' },
+    { id: 'range', sig: 'for i in 0..<n { }', doc: 'Count from 0 up to, but not including, n.', ex: 'for i in 0..<array.count { }', out: '' },
+    { id: 'stride', sig: 'stride(from:to:by:)', doc: 'Count in steps, also backwards.', ex: 'for i in stride(from: 4, through: 0, by: -1) { }', out: '' },
+    { id: 'isMultiple', sig: 'x.isMultiple(of: 2)', insert: 'isMultiple(of: \u00012\u0002)', doc: 'Is x divisible? Same as x % 2 == 0.', ex: '6.isMultiple(of: 2)', out: 'true' },
+    { id: 'mod', sig: 'x % n', doc: 'Remainder after dividing.', ex: '7 % 2', out: '1' },
+  ] },
+  { group: 'Sets and dictionaries', items: [
+    { id: 'Set', sig: 'var seen = Set<Int>()', doc: 'A collection with no duplicates and fast lookup.', ex: 'seen.insert(3).inserted', out: 'true the first time' },
+    { id: 'setContains', sig: 'seen.contains(x)', doc: 'Have I seen x already?', ex: 'seen.contains(3)', out: 'true' },
+    { id: 'dict', sig: 'counts[x, default: 0] += 1', doc: 'Count things by key.', ex: 'var counts: [Int: Int] = [:]', out: '' },
+  ] },
+];
+const METHOD_BY_ID = new Map(METHODS.flatMap((g) => g.items).map((m) => [m.id, m]));
+const TOOLS = {
+  reverse: ['reversed', 'for-in', 'insert', 'append', 'stride', 'swapAt'],
+  double: ['map', 'for-in', 'append'],
+  evens: ['filter', 'isMultiple', 'mod', 'for-in'],
+  rotate: ['first', 'dropFirst', 'plus', 'removeFirst', 'append'],
+  dedupe: ['Set', 'setContains', 'contains', 'filter', 'append'],
+  'running-sum': ['for-in', 'append', 'reduce', 'map'],
+  sort: ['sorted', 'sort', 'swapAt', 'range', 'min'],
+};
+function methodHTML(m, star) {
+  return `<div class="mref${star ? ' star' : ''}"><code class="sig">${hlLine(m.sig)}</code><p>${esc(m.doc)}</p>` +
+    (m.ex ? `<code class="ex">${hlLine(m.ex)}${m.out ? `<span class="arrow">→</span><span class="res">${esc(m.out)}</span>` : ''}</code>` : '') + '</div>';
+}
+function renderMethods() {
+  if (!current) return;
+  const tools = TOOLS[current.id] || [];
+  $('methods').innerHTML =
+    `<section class="mgroup here"><h3>Useful for “${esc(current.title)}”</h3>${tools.map((id) => methodHTML(METHOD_BY_ID.get(id), false)).join('')}</section>` +
+    METHODS.map((g) => `<section class="mgroup"><h3>${esc(g.group)}</h3>${g.note ? `<p class="gnote">${esc(g.note)}</p>` : ''}${g.items.map((m) => methodHTML(m, tools.includes(m.id))).join('')}</section>`).join('') +
+    `<p class="gnote">Type <code>.</code> after a name for suggestions, or press <kbd>Ctrl</kbd>+<kbd>Space</kbd>. ↑↓ to choose, Enter or Tab to insert, Esc to close.</p>`;
+}
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  $('tab-result').hidden = name !== 'result';
+  $('tab-methods').hidden = name !== 'methods';
+  if (name === 'methods') renderMethods();
+}
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
+
+// Autocomplete: sourcekit-lsp on the Mac; the curated list above in the browser preview.
+const sentinels = (s) => { const a = s.indexOf('\u0001'), b = s.indexOf('\u0002'); const t = s.replace('\u0001', '').replace('\u0002', ''); return a < 0 ? { insert: t, select: [t.length, t.length] } : { insert: t, select: [a, b - 1] }; };
+const LOCAL_ITEMS = METHODS.flatMap((g) => g.items).filter((m) => m.insert).map((m) => ({ name: m.insert.replace(/[^\w].*$/, ''), label: m.sig, detail: '', doc: m.doc, ...sentinels(m.insert) }));
+const ac = { open: false, items: [], shown: [], sel: 0, anchor: -1, seq: 0, timer: 0, suppress: false,
+  doc: Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('') };
+const popup = $('ac');
+function caretInfo() {
+  const pos = code.selectionStart;
+  const before = code.value.slice(0, pos);
+  const nl = before.lastIndexOf('\n');
+  const lineText = before.slice(nl + 1);
+  const prefix = (lineText.match(/[A-Za-z_]\w*$/) || [''])[0];
+  const charBefore = lineText[lineText.length - prefix.length - 1] || '';
+  const beforeDot = lineText[lineText.length - prefix.length - 2] || '';
+  return { pos, line: before.split('\n').length - 1, col: lineText.length, prefix, lineText,
+    afterDot: charBefore === '.' && !/\d/.test(beforeDot) && beforeDot !== '.' };
+}
+function closeAc() { ac.open = false; ac.seq++; clearTimeout(ac.timer); popup.hidden = true; }
+function inCommentOrString(t) { return t.includes('//') || ((t.match(/"/g) || []).length % 2 === 1); }
+function maybeComplete(force) {
+  const c = caretInfo();
+  if (code.selectionStart !== code.selectionEnd || inCommentOrString(c.lineText)) return closeAc();
+  if (!force && !c.afterDot && c.prefix.length < 2) return closeAc();
+  if (!force && /^\d/.test(c.prefix)) return closeAc();
+  const anchor = c.pos - c.prefix.length;
+  if (ac.open && ac.anchor === anchor) filterAc(c.prefix); // instant, then refresh from the server
+  clearTimeout(ac.timer);
+  const seq = ++ac.seq;
+  ac.timer = setTimeout(() => fetchAc(c, anchor, seq), force ? 0 : 70);
+}
+async function fetchAc(c, anchor, seq) {
+  let items = [];
+  if (engine === 'mac') {
+    try {
+      const r = await fetch('/api/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ doc: ac.doc, source: code.value, line: c.line, character: c.col, afterDot: c.afterDot }) });
+      items = (await r.json()).items || [];
+    } catch { items = []; }
+  } else if (c.afterDot) items = LOCAL_ITEMS;
+  if (seq !== ac.seq) return;
+  const now = caretInfo();
+  if (now.pos - now.prefix.length !== anchor) return;
+  ac.items = items; ac.anchor = anchor;
+  filterAc(now.prefix);
+}
+function filterAc(prefix) {
+  const p = prefix.toLowerCase();
+  let list = ac.items;
+  if (p) {
+    const starts = [], has = [];
+    for (const it of list) { const n = it.name.toLowerCase(); if (n.startsWith(p)) starts.push(it); else if (n.includes(p)) has.push(it); }
+    list = [...starts, ...has];
+  }
+  if (!list.length || (list.length === 1 && list[0].insert === prefix)) { popup.hidden = true; ac.open = false; return; }
+  const keep = ac.open && ac.shown[ac.sel] && list.indexOf(ac.shown[ac.sel]);
+  ac.shown = list.slice(0, 60);
+  ac.sel = keep > 0 && keep < ac.shown.length ? keep : 0;
+  ac.open = true;
+  renderAc();
+}
+const charW = () => $('measure').getBoundingClientRect().width / 10;
+function renderAc() {
+  popup.innerHTML = '<div class="aclist">' + ac.shown.map((it, i) =>
+    `<div class="aci${i === ac.sel ? ' on' : ''}" data-i="${i}"><span class="acn">${hlLine(it.insert)}</span><span class="acd">${esc(it.detail)}</span></div>`).join('') + '</div>' +
+    (ac.shown[ac.sel]?.doc ? `<div class="acdoc">${ac.shown[ac.sel].label !== ac.shown[ac.sel].insert ? `<code class="acsig">${esc(ac.shown[ac.sel].label)}</code>` : ''}${esc(ac.shown[ac.sel].doc).replace(/`([^`]+)`/g, '<code>$1</code>')}</div>` : '');
+  popup.hidden = false;
+  const ed = document.querySelector('.editor').getBoundingClientRect();
+  const inner = document.querySelector('.inner').getBoundingClientRect();
+  const before = code.value.slice(0, ac.anchor);
+  const line = before.split('\n').length - 1, col = ac.anchor - before.lastIndexOf('\n') - 1;
+  let x = inner.left - ed.left + 16 + col * charW() - 4;
+  let y = inner.top - ed.top + 12 + (line + 1) * 22 + 2;
+  const list = popup.querySelector('.aclist');
+  list.style.maxHeight = '';
+  const w = popup.offsetWidth;
+  let h = popup.offsetHeight;
+  x = Math.max(4, Math.min(x, ed.width - w - 4));
+  const below = ed.height - 4 - y, above = y - 26 - 44;
+  if (h > below && above > below) { // flip above the line, shrinking if needed
+    if (h > above) { list.style.maxHeight = Math.max(66, list.offsetHeight - (h - above)) + 'px'; h = popup.offsetHeight; }
+    y = y - 26 - h;
+  } else if (h > below) {
+    list.style.maxHeight = Math.max(66, list.offsetHeight - (h - below)) + 'px';
+  }
+  popup.style.left = x + 'px'; popup.style.top = y + 'px';
+  popup.querySelector('.aci.on')?.scrollIntoView({ block: 'nearest' });
+}
+function acceptAc(i) {
+  const it = ac.shown[i];
+  if (!it) return closeAc();
+  const start = ac.anchor, end = code.selectionStart;
+  let tailLen = (code.value.slice(end).match(/^\w*/) || [''])[0].length; // replace the rest of a word we're inside
+  ac.suppress = true;
+  code.setRangeText(it.insert, start, end + tailLen, 'end');
+  code.setSelectionRange(start + it.select[0], start + it.select[1]);
+  code.dispatchEvent(new Event('input'));
+  ac.suppress = false;
+  closeAc();
+}
+code.addEventListener('input', () => { if (!ac.suppress) maybeComplete(false); });
+code.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && (e.code === 'Space' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); maybeComplete(true); return; }
+  if (!ac.open) return;
+  if (e.metaKey || e.ctrlKey) { closeAc(); return; }
+  const k = e.key;
+  if (k === 'ArrowDown' || k === 'ArrowUp') {
+    e.preventDefault(); e.stopImmediatePropagation();
+    ac.sel = (ac.sel + (k === 'ArrowDown' ? 1 : -1) + ac.shown.length) % ac.shown.length;
+    renderAc();
+  } else if (k === 'Enter' || k === 'Tab') {
+    e.preventDefault(); e.stopImmediatePropagation(); acceptAc(ac.sel);
+  } else if (k === 'Escape') {
+    e.preventDefault(); e.stopImmediatePropagation(); closeAc();
+  } else if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(k)) closeAc();
+}, true);
+code.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== code) closeAc(); }, 100));
+code.addEventListener('mousedown', closeAc);
+$('ed').addEventListener('scroll', closeAc);
+popup.addEventListener('mousedown', (e) => { e.preventDefault(); const r = e.target.closest('.aci'); if (r) acceptAc(Number(r.dataset.i)); });
+
 
 // Coach: a short conversation with a headless Claude session, via the local server.
 // Markdown-lite: ```code``` blocks, "- " bullets, paragraphs, `code`, **bold**, *italic*.
