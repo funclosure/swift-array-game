@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift array game</title>
+<meta name="claude:search" content="A puzzle game where you write a Swift function that transforms an array of integers to match a target array. Each level shows a starting row of coloured number tiles and a target row; you edit code in a dark editor and run it against hidden test cases. Like a coding kata or programming puzzle, with compiler-style errors and per-test results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f4f1,#101114);--panel:light-dark(#ffffff,#1a1b20);--ink:light-dark(#16171b,#ececf0);
+  --muted:light-dark(#62636b,#9c9da6);--line:light-dark(#dfdfda,#2c2d34);
+  --board:#17181e;--board2:#22232b;--board-ink:#f2f2f4;--board-muted:#a2a3ad;
+  --accent:#f05138;--accent-ink:#ffffff;
+  --pass:light-dark(#1f7a3a,#6fdc8c);--pass-bg:light-dark(#e6f6ea,#14271b);
+  --fail:light-dark(#c4302b,#ff8f86);--fail-bg:light-dark(#fdecea,#2d1716);
+  --warn:light-dark(#9a5b00,#ffcf5c);--warn-bg:light-dark(#fff4dc,#2a2312);
+  --code:#1d1e25;--code-ink:#e6e6ea;--code-muted:#6f7180;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --sans:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,kbd,pre,textarea{font-family:var(--mono)}
+h1,h2,h3,p{margin:0}
+
+/* board band */
+.board{background:var(--board);color:var(--board-ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.bar{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
+.brand{font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px}
+.brand svg{flex:none}
+.progress{color:var(--board-muted);font-size:14px;margin-left:auto}
+.levels{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:4px}
+.levels button{height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid #33343e;background:var(--board2);
+  color:var(--board-ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.levels button:hover{border-color:#555665}
+.levels button[aria-current=true]{background:var(--board-ink);color:var(--board);border-color:var(--board-ink)}
+.levels .n{font-family:var(--mono);opacity:.7}
+.levels .ok{color:#6fdc8c;font-weight:800}
+.levels button[aria-current=true] .ok{color:#1f7a3a}
+.levels .t{display:none}
+@media(min-width:900px){.levels .t{display:inline}}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:26px 0 30px}
+.stage h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.goal{font-size:18px;color:#d6d6dc;max-width:62ch}
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:12px}
+.row .lab{color:var(--board-muted);font-size:14px;font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;align-items:center}
+.tile{--h:20;min-width:52px;height:52px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;
+  font:700 20px var(--mono);font-variant-numeric:tabular-nums;color:#15161a;background:hsl(var(--h) 78% 72%);
+  box-shadow:inset 0 -4px 0 hsl(var(--h) 55% 52%)}
+.tile.bad{outline:3px solid #ff5b4d;outline-offset:2px}
+.tile.ghost{background:transparent;box-shadow:none;border:2px dashed #4a4b57;color:var(--board-muted)}
+.empty{font:600 15px var(--mono);color:var(--board-muted);border:2px dashed #4a4b57;border-radius:12px;padding:12px 14px}
+.arrow{color:var(--accent);font:700 14px var(--sans);display:flex;align-items:center;gap:8px;padding-left:88px}
+.arrow svg{flex:none}
+.yours[hidden]{display:none}
+.verdict{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;flex-wrap:wrap}
+.verdict .pill{padding:6px 12px;border-radius:999px;background:#2b2c35}
+.verdict.win .pill{background:#1f7a3a;color:#fff}
+.verdict.lose .pill{background:#7a221d;color:#fff}
+.next{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+  .pop .tile{animation:pop .32s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*45ms)}
+  @keyframes pop{from{transform:translateY(10px) scale(.6);opacity:0}}
+}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.arrow{padding-left:0}.tile{min-width:44px;height:44px;font-size:17px}}
+
+/* workspace */
+.work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;padding:22px 20px 30px;align-items:start}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.editor{background:var(--code);border-radius:14px;overflow:hidden;border:1px solid #2c2d36}
+.edbar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid #2c2d36;flex-wrap:wrap}
+.file{font:13px var(--mono);color:var(--code-muted);margin-right:auto}
+.btn{height:44px;padding:0 14px;border-radius:10px;cursor:pointer;font-weight:600;font-size:15px}
+.ghostbtn{background:transparent;border:1px solid #3a3b46;color:var(--code-ink)}
+.ghostbtn:hover{border-color:#5a5b68}
+.run{background:var(--accent);color:var(--accent-ink);border:0;font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.run kbd{font:600 12px var(--sans);opacity:.85}
+.run:disabled{opacity:.6;cursor:progress}
+.ed{display:flex;font-size:14px;line-height:22px}
+.gut{margin:0;padding:14px 10px 14px 12px;text-align:right;color:var(--code-muted);user-select:none;min-width:44px;border-right:1px solid #2c2d36;font:inherit;font-family:var(--mono)}
+.gut .e{color:#ff6b5e;font-weight:700}.gut .w{color:#ffcf5c;font-weight:700}
+.codebox{flex:1;overflow-x:auto}
+.inner{position:relative;display:inline-block;min-width:100%}
+.hl,#code{margin:0;padding:14px 16px;font:inherit;font-family:var(--mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;tab-size:4;white-space:pre;letter-spacing:0;word-spacing:0}
+.hl{color:var(--code-ink);min-height:330px;pointer-events:none}
+#code{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;outline:none;background:transparent;color:transparent;
+  caret-color:#fff;overflow:hidden}
+#code::selection{background:#3d5a8a;color:transparent}
+.k{color:#ff7ab2}.s{color:#ff8170}.c{color:#7f8c98;font-style:italic}.d{color:#d9c97c}.ty{color:#5dd8ff}.f{color:#67b7a4}.v{color:#b281eb}
+.hint{padding:12px 14px;border-top:1px solid #2c2d36;color:#c9c9d1;font-size:15px}
+.hint[hidden]{display:none}
+.hint code{color:#fff}
+
+.out{padding:16px;display:grid;gap:12px}
+.out h2{font-size:15px;font-weight:700}
+.status{padding:12px 14px;border-radius:10px;background:var(--bg);font-weight:600}
+.status small{display:block;font-weight:400;color:var(--muted);margin-top:2px;font-size:13px}
+.status.pass{background:var(--pass-bg);color:var(--pass)}
+.status.fail{background:var(--fail-bg);color:var(--fail)}
+.diag{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);background:none;border-radius:10px;padding:10px 12px}
+.diag:hover{border-color:var(--muted)}
+.diag .sev{font-weight:800;font-size:12px;margin-right:6px}
+.diag.error .sev{color:var(--fail)}.diag.warning .sev{color:var(--warn)}
+.diag .where{font:13px var(--mono);color:var(--muted);margin-top:2px}
+.case{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.chead{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.badge{font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
+.badge.pass{background:var(--pass-bg);color:var(--pass)}
+.badge.fail,.badge.crash,.badge.timeout{background:var(--fail-bg);color:var(--fail)}
+.chead .ms{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.mini{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.mini .tiles{min-height:0;gap:5px}
+.mini .tile{min-width:32px;height:32px;font-size:14px;border-radius:8px;padding:0 6px;box-shadow:inset 0 -3px 0 hsl(var(--h) 55% 52%)}
+.mini .empty{padding:4px 8px;border-radius:8px;font-size:13px;color:var(--muted);border-color:var(--line)}
+.note{color:var(--muted);font-size:14px}
+pre.log{margin:4px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.5;
+  white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+
+.about{border-top:1px solid var(--line);padding:22px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;color:var(--muted);font-size:15px}
+@media(max-width:900px){.about{grid-template-columns:minmax(0,1fr)}}
+.about h3{color:var(--ink);font-size:16px;margin-bottom:6px}
+.about ul{margin:0;padding-left:18px}
+.about code{color:var(--ink);font-size:13.5px}
+</style>
+</head>
+<body>
+<section class="board">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="7" width="7" height="12" rx="2" fill="#f05138"/><rect x="10" y="4" width="7" height="18" rx="2" fill="#ffc46b"/><rect x="19" y="10" width="6" height="9" rx="2" fill="#7cc6ff"/></svg>
+        Swift array game
+      </div>
+      <div class="progress" id="progress">0 of 7 solved</div>
+    </div>
+    <nav class="levels" id="levels" aria-label="Levels"></nav>
+    <div class="stage">
+      <div>
+        <h1 id="title">Loading levels</h1>
+        <p class="goal" id="goal"></p>
+      </div>
+      <div class="rows">
+        <div class="row"><span class="lab">Start</span><div class="tiles" id="start"></div></div>
+        <div class="arrow"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v13M3 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><code>transform(_:)</code></div>
+        <div class="row"><span class="lab">Target</span><div class="tiles" id="target"></div></div>
+        <div class="row yours" id="yoursRow" hidden><span class="lab">Yours</span><div class="tiles" id="yours"></div></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap work">
+  <section class="editor" aria-label="Code editor">
+    <div class="edbar">
+      <span class="file">player.swift</span>
+      <button class="btn ghostbtn" id="hintBtn" type="button">Hint</button>
+      <button class="btn ghostbtn" id="reset" type="button">Reset</button>
+      <button class="btn run" id="run" type="button">Run <kbd id="kbd">⌘↵</kbd></button>
+    </div>
+    <div class="ed">
+      <pre class="gut" id="gut" aria-hidden="true">1</pre>
+      <div class="codebox"><div class="inner"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
+    </div>
+    <p class="hint" id="hint" hidden></p>
+  </section>
+
+  <section class="card out" aria-live="polite">
+    <h2>Result</h2>
+    <div class="status" id="status">Write <code>transform(_:)</code>, then press Run.</div>
+    <div id="results" style="display:grid;gap:10px"></div>
+  </section>
+</main>
+
+<footer class="wrap about">
+  <div>
+    <h3>How this prototype runs</h3>
+    <p>This page can't reach a Mac's compiler, so it runs your Swift with a small in-page interpreter, and its error messages follow <code>swiftc</code>'s wording. In the real game a local server on the Mac compiles your code with <code>swiftc</code> and runs it. Each level checks the starting array and three hidden ones.</p>
+  </div>
+  <div>
+    <h3>Swift that works here</h3>
+    <ul>
+      <li><code>func</code> (labels, defaults, <code>inout</code>), <code>let</code>/<code>var</code>, <code>if</code>/<code>guard</code>/<code>if let</code>, <code>while</code>, <code>repeat</code>, <code>for … in … where</code></li>
+      <li>Closures: <code>{ $0 * 2 }</code>, <code>{ a, b in … }</code>, trailing closures, <code>sorted(by: &gt;)</code></li>
+      <li><code>Int</code>, <code>Bool</code>, <code>String</code>, arrays, <code>Set</code>, dictionaries, tuples, optionals, ranges, <code>stride</code></li>
+      <li>Not yet: <code>struct</code>/<code>class</code>/<code>enum</code>, <code>switch</code>, <code>Double</code>, generics</li>
+    </ul>
+  </div>
+</footer>
+
+<script src="swiftlet.js"></script>
+<script>
+{
+const LEVELS = [
+  { id: 'reverse', title: 'Mirror', goal: 'Return the array in reverse order.',
+    inputs: [[3, 1, 4, 1, 5], [], [7], [1, 2]], ref: (a) => [...a].reverse(),
+    hint: 'Arrays have <code>reversed()</code>. Or walk the indices from the end and <code>append</code> to a new array.' },
+  { id: 'double', title: 'Double up', goal: 'Multiply every element by 2.',
+    inputs: [[1, 2, 3, 4], [], [-5, 0, 5], [100]], ref: (a) => a.map((x) => x * 2),
+    hint: '<code>map</code> transforms every element: <code>array.map { $0 * 2 }</code>.' },
+  { id: 'evens', title: 'Evens only', goal: 'Keep only the even numbers, in their original order.',
+    inputs: [[1, 2, 3, 4, 5, 6], [1, 3, 5], [], [-2, -1, 0, 1, 2]], ref: (a) => a.filter((x) => x % 2 === 0),
+    hint: '<code>filter</code> keeps what its closure returns <code>true</code> for. <code>isMultiple(of:)</code> helps.' },
+  { id: 'rotate', title: 'Rotate left', goal: 'Move the first element to the end. Every other element shifts one place left.',
+    inputs: [[1, 2, 3, 4, 5], [9], [], [4, 8]], ref: (a) => (a.length ? [...a.slice(1), a[0]] : []),
+    hint: 'Handle the empty array first: <code>guard let first = array.first else { return [] }</code>. Then <code>dropFirst()</code>.' },
+  { id: 'dedupe', title: 'No repeats', goal: 'Remove duplicates, keeping the first time each number appears.',
+    inputs: [[3, 1, 3, 2, 1, 4], [], [5, 5, 5], [1, 2, 3]], ref: (a) => a.filter((x, i) => a.indexOf(x) === i),
+    hint: 'A <code>Set&lt;Int&gt;</code> remembers what you have seen, and <code>insert(_:)</code> tells you if a value was new.' },
+  { id: 'running-sum', title: 'Running total', goal: 'Replace each element with the sum of itself and everything before it.',
+    inputs: [[1, 2, 3, 4], [5], [], [3, -3, 3, -3]], ref: (a) => { let s = 0; return a.map((x) => (s += x)); },
+    hint: 'Keep a <code>var total = 0</code> and append it as you go.' },
+  { id: 'sort', title: 'Line up', goal: 'Sort the array in ascending order.',
+    inputs: [[5, 2, 9, 1, 5, 6], [], [1], [3, -1, 2, -7, 0]], ref: (a) => [...a].sort((x, y) => x - y),
+    hint: '<code>sorted()</code> does it in one call. For a challenge, write a bubble sort with <code>swapAt(_:_:)</code>.' },
+].map((l) => ({ ...l, cases: l.inputs.map((input) => ({ input, expected: l.ref(input) })) }));
+
+const STARTER = `func transform(_ array: [Int]) -> [Int] {
+    // Return the transformed array.
+    return array
+}
+`;
+const CONTRACT = 'Your code must define  func transform(_ array: [Int]) -> [Int]';
+
+const $ = (id) => document.getElementById(id);
+const code = $('code'), hl = $('hl'), gut = $('gut');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('sag:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('sag:' + k, JSON.stringify(v)); } catch {} },
+};
+let current = null;
+let solved = new Set(store.get('solved', []));
+let marks = new Map();
+if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) $('kbd').textContent = 'Ctrl↵';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hue = (v) => (((v * 47 + 18) % 360) + 360) % 360;
+function tiles(values, compare, anim) {
+  if (!values) return '<span class="empty">no result</span>';
+  if (!values.length) return '<span class="empty">[ ]  empty</span>';
+  return values.map((v, i) => `<span class="tile${compare && compare[i] !== v ? ' bad' : ''}" style="--h:${hue(v)};--i:${i}">${esc(v)}</span>`).join('')
+    + (compare && compare.length > values.length ? compare.slice(values.length).map(() => '<span class="tile ghost">?</span>').join('') : '');
+}
+
+// ---------- editor ----------
+const KW = 'func|let|var|if|else|guard|while|repeat|for|in|return|break|continue|true|false|nil|inout|where|import';
+const TOK = new RegExp(String.raw`(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*")|\b(${KW})\b|(\$\d+)|\b(\d[\d_]*)\b|\b([A-Z]\w*)\b|\b([a-z_]\w*)(?=\s*\()`, 'g');
+function highlight(src) {
+  let out = '', last = 0;
+  src.replace(TOK, (m, c, s, k, v, d, ty, f, at) => {
+    out += esc(src.slice(last, at));
+    const cls = c ? 'c' : s ? 's' : k ? 'k' : v ? 'v' : d ? 'd' : ty ? 'ty' : 'f';
+    out += `<span class="${cls}">${esc(m)}</span>`;
+    last = at + m.length;
+    return m;
+  });
+  return out + esc(src.slice(last)) + '\n ';
+}
+function paint() {
+  hl.innerHTML = highlight(code.value);
+  const n = code.value.split('\n').length;
+  let g = '';
+  for (let i = 1; i <= n; i++) { const m = marks.get(i); g += (i > 1 ? '\n' : '') + (m ? `<span class="${m}">${i}</span>` : i); }
+  gut.innerHTML = g;
+}
+function saveCode() { if (current) store.set('code:' + current.id, code.value); }
+code.addEventListener('input', () => { marks.clear(); paint(); saveCode(); });
+code.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); return; }
+  const { selectionStart: s, selectionEnd: t, value } = code;
+  const lineStart = value.lastIndexOf('\n', s - 1) + 1;
+  if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault();
+    if (e.shiftKey) {
+      const strip = (value.slice(lineStart, lineStart + 4).match(/^ {1,4}/) || [''])[0].length;
+      if (strip) { code.setRangeText('', lineStart, lineStart + strip, 'preserve'); code.setSelectionRange(Math.max(lineStart, s - strip), Math.max(lineStart, t - strip)); }
+    } else code.setRangeText('    ', s, t, 'end');
+    code.dispatchEvent(new Event('input'));
+  } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    const before = value.slice(lineStart, s);
+    const indent = before.match(/^\s*/)[0];
+    const open = before.trimEnd().endsWith('{');
+    const closeNext = value.slice(t).match(/^\s*\}/);
+    if (open && closeNext) {
+      code.setRangeText('\n' + indent + '    \n' + indent, s, t, 'start');
+      code.setSelectionRange(s + indent.length + 5, s + indent.length + 5);
+    } else code.setRangeText('\n' + indent + (open ? '    ' : ''), s, t, 'end');
+    code.dispatchEvent(new Event('input'));
+  } else if (e.key === '}' && /^\s+$/.test(value.slice(lineStart, s)) && s === t) {
+    const cut = Math.min(4, s - lineStart);
+    code.setRangeText('}', s - cut, s, 'end');
+    e.preventDefault();
+    code.dispatchEvent(new Event('input'));
+  }
+});
+function jump(line, col) {
+  const lines = code.value.split('\n');
+  let pos = 0;
+  for (let i = 0; i < line - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+  pos += Math.max(0, (col || 1) - 1);
+  code.focus(); code.setSelectionRange(pos, pos);
+}
+
+// ---------- levels ----------
+function renderLevels() {
+  $('levels').innerHTML = LEVELS.map((l, i) =>
+    `<button type="button" data-id="${l.id}" aria-current="${current && current.id === l.id}" aria-label="Level ${i + 1}: ${esc(l.title)}${solved.has(l.id) ? ', solved' : ''}">` +
+    `<span class="n">${i + 1}</span><span class="t">${esc(l.title)}</span>${solved.has(l.id) ? '<span class="ok">✓</span>' : ''}</button>`).join('');
+  $('progress').textContent = `${solved.size} of ${LEVELS.length} solved`;
+}
+$('levels').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id); });
+function select(id) {
+  current = LEVELS.find((l) => l.id === id) || LEVELS[0];
+  store.set('level', current.id);
+  const n = LEVELS.indexOf(current) + 1;
+  $('title').textContent = `${n}. ${current.title}`;
+  $('goal').textContent = current.goal;
+  $('start').innerHTML = tiles(current.cases[0].input);
+  $('target').innerHTML = tiles(current.cases[0].expected);
+  $('yoursRow').hidden = true;
+  $('verdict').innerHTML = '';
+  $('verdict').className = 'verdict';
+  code.value = store.get('code:' + current.id, STARTER);
+  $('hint').hidden = true;
+  $('hint').innerHTML = current.hint;
+  marks.clear(); paint(); renderLevels();
+  setStatus('', 'Write <code>transform(_:)</code>, then press Run.');
+  $('results').innerHTML = '';
+}
+$('hintBtn').addEventListener('click', () => { $('hint').hidden = !$('hint').hidden; });
+let resetArmed = null;
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (code.value === STARTER) return;
+  if (!resetArmed) { b.textContent = 'Replace code?'; resetArmed = setTimeout(() => { b.textContent = 'Reset'; resetArmed = null; }, 2500); return; }
+  clearTimeout(resetArmed); resetArmed = null; b.textContent = 'Reset';
+  code.value = STARTER; code.dispatchEvent(new Event('input'));
+});
+
+// ---------- running ----------
+function setStatus(kind, html) { const s = $('status'); s.className = 'status ' + kind; s.innerHTML = html; }
+function diagHTML(d, i) {
+  return `<button type="button" class="diag ${d.severity}" data-i="${i}"><span class="sev">${d.severity}</span>${esc(d.message)}<div class="where">player.swift:${d.line}:${d.column}</div></button>`;
+}
+let shownDiags = [];
+$('results').addEventListener('click', (e) => { const b = e.target.closest('.diag'); if (b) { const d = shownDiags[b.dataset.i]; jump(d.line, d.column); } });
+function markLines(diags) {
+  marks.clear();
+  for (const d of diags) {
+    if (d.severity === 'error') marks.set(d.line, 'e');
+    else if (!marks.has(d.line)) marks.set(d.line, 'w');
+  }
+  paint();
+}
+function caseHTML(r, i) {
+  const label = { pass: 'pass', fail: 'wrong', crash: 'crashed', timeout: 'too slow' }[r.status];
+  let h = `<div class="case"><div class="chead"><span class="badge ${r.status}">${label}</span><span>${i === 0 ? 'Starting array' : 'Hidden test ' + i}</span><span class="ms">${r.ms} ms</span></div>`;
+  h += `<div class="mini"><span>Input</span><div class="tiles">${tiles(r.input)}</div></div>`;
+  h += `<div class="mini"><span>Yours</span><div class="tiles">${tiles(r.actual, r.status === 'fail' ? r.expected : null)}</div></div>`;
+  if (r.status !== 'pass') h += `<div class="mini"><span>Target</span><div class="tiles">${tiles(r.expected)}</div></div>`;
+  if (r.status === 'timeout') h += `<p class="note">Stopped after 10 million steps. Is there a loop that never ends?</p>`;
+  if (r.output) h += `<div><p class="note">Printed</p><pre class="log">${esc(r.output.replace(/\n$/, ''))}</pre></div>`;
+  if (r.stderr) h += `<div><p class="note">Error output</p><pre class="log">${esc(r.stderr)}</pre></div>`;
+  return h + '</div>';
+}
+function showCompileFailure(diags, message) {
+  shownDiags = diags;
+  markLines(diags);
+  setStatus('fail', esc(message));
+  $('results').innerHTML = diags.map(diagHTML).join('');
+  $('yoursRow').hidden = true;
+  $('verdict').className = 'verdict lose';
+  $('verdict').innerHTML = `<span class="pill">Doesn't compile</span>`;
+}
+function run() {
+  if (!current) return;
+  const btn = $('run');
+  btn.disabled = true;
+  setStatus('', 'Compiling…');
+  // Let the status paint before running.
+  setTimeout(() => {
+    try { runNow(); }
+    catch (err) { setStatus('fail', 'The preview interpreter hit an internal error: ' + esc(err.message)); console.error(err); }
+    finally { btn.disabled = false; }
+  }, 16);
+}
+function runNow() {
+  const t0 = performance.now();
+  const c = Swiftlet.compile(code.value);
+  const errors = c.diagnostics.filter((d) => d.severity === 'error');
+  if (errors.length) return showCompileFailure(c.diagnostics, errors.length === 1 ? 'The code did not compile: 1 error.' : `The code did not compile: ${errors.length} errors.`);
+  if (c.contract) return showCompileFailure(c.diagnostics, CONTRACT);
+
+  const results = [];
+  for (const k of current.cases) {
+    const r = Swiftlet.run(c.program, k.input, { steps: 10_000_000 });
+    if (r.status === 'compile') return showCompileFailure([r.diagnostic], 'The code did not compile: 1 error.');
+    if (r.status === 'ok') r.status = JSON.stringify(r.actual) === JSON.stringify(k.expected) ? 'pass' : 'fail';
+    results.push({ ...r, input: k.input, expected: k.expected });
+  }
+  const total = Math.round(performance.now() - t0);
+  shownDiags = c.diagnostics;
+  markLines(c.diagnostics);
+  const passed = results.filter((r) => r.status === 'pass').length;
+  const win = passed === results.length;
+  const first = results[0];
+  $('yoursRow').hidden = false;
+  const y = $('yours');
+  y.classList.remove('pop'); void y.offsetWidth; y.classList.add('pop');
+  y.innerHTML = tiles(first.actual, first.status === 'fail' ? first.expected : null);
+  const idx = LEVELS.indexOf(current);
+  const nextLevel = LEVELS.slice(idx + 1).find((l) => !solved.has(l.id)) || LEVELS.find((l) => !solved.has(l.id) && l !== current);
+  if (win) {
+    solved.add(current.id); store.set('solved', [...solved]); renderLevels();
+    setStatus('pass', `Solved: all ${results.length} arrays match.<small>Ran in ${total} ms in the browser preview</small>`);
+    $('verdict').className = 'verdict win';
+    $('verdict').innerHTML = `<span class="pill">Solved</span>` + (nextLevel ? `<button class="next" type="button" data-next="${nextLevel.id}">Next: ${esc(nextLevel.title)}</button>` : `<span>Every level solved.</span>`);
+  } else {
+    setStatus('fail', `${passed} of ${results.length} arrays match.<small>Ran in ${total} ms in the browser preview</small>`);
+    $('verdict').className = 'verdict lose';
+    $('verdict').innerHTML = `<span class="pill">${passed} of ${results.length} match</span>`;
+  }
+  $('results').innerHTML = c.diagnostics.map(diagHTML).join('') + results.map(caseHTML).join('');
+}
+$('run').addEventListener('click', run);
+$('verdict').addEventListener('click', (e) => { const b = e.target.closest('[data-next]'); if (b) { select(b.dataset.next); window.scrollTo({ top: 0 }); } });
+
+renderLevels();
+select(store.get('level', LEVELS[0].id));
+}
+</script>
+</body>
+</html>
