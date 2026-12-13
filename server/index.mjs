@@ -1,0 +1,137 @@
+// Local server for the native spike. Listens on 127.0.0.1 only.
+// It serves the page from web/ and compiles the player's Swift on POST /api/run.
+
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { levels, levelById } from './levels.mjs';
+import { compileAndRun, LIMITS } from './runner.mjs';
+
+const HOST = '127.0.0.1';
+const PORT = Number(process.env.PORT) || 8137;
+const WEB_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
+
+const ALLOWED_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+const ALLOWED_ORIGINS = new Set([...ALLOWED_HOSTS].map((h) => `http://${h}`));
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
+
+// One compile at a time; a few more may wait.
+const MAX_WAITING = 4;
+let chain = Promise.resolve();
+let waiting = 0;
+function enqueue(job) {
+  waiting++;
+  const p = chain.then(job).finally(() => { waiting--; });
+  chain = p.catch(() => {});
+  return p;
+}
+
+function send(res, status, body, type = 'application/json; charset=utf-8') {
+  const data = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(data);
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new Error('too large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function handleRun(req, res) {
+  // Only our own page may make the Mac compile and run code:
+  // a JSON content type forces a CORS preflight (which we never approve),
+  // and the Origin check rejects any other site.
+  if (!ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, { error: 'Forbidden origin' });
+  if (!(req.headers['content-type'] || '').startsWith('application/json')) {
+    return send(res, 415, { error: 'Expected application/json' });
+  }
+  let payload;
+  try {
+    payload = JSON.parse(await readBody(req, LIMITS.sourceBytes + 4096));
+  } catch {
+    return send(res, 400, { error: 'Bad or oversized request body' });
+  }
+  const level = levelById.get(payload?.levelId);
+  if (!level) return send(res, 400, { error: 'Unknown level' });
+  if (typeof payload.source !== 'string' || Buffer.byteLength(payload.source) > LIMITS.sourceBytes) {
+    return send(res, 400, { error: `Source must be text under ${LIMITS.sourceBytes / 1024} KB` });
+  }
+  if (waiting >= MAX_WAITING) return send(res, 429, { error: 'Too many submissions waiting; try again in a moment' });
+
+  try {
+    const result = await enqueue(() => compileAndRun(payload.source, level.cases));
+    console.log(
+      `[run] ${level.id}: ${result.ok ? (result.solved ? 'solved' : 'ran') : 'compile failed'} ` +
+        `(${result.totalMs ?? result.compileMs} ms)`,
+    );
+    send(res, 200, result);
+  } catch (err) {
+    console.error('[run] internal error', err);
+    send(res, 500, { error: 'Internal error while compiling' });
+  }
+}
+
+async function handleStatic(req, res, pathname) {
+  const rel = pathname === '/' ? 'index.html' : pathname.slice(1);
+  const file = normalize(join(WEB_ROOT, rel));
+  if (!file.startsWith(WEB_ROOT + '/')) return send(res, 404, 'Not found', 'text/plain');
+  try {
+    const data = await readFile(file);
+    send(res, 200, data, TYPES[extname(file)] || 'application/octet-stream');
+  } catch {
+    send(res, 404, 'Not found', 'text/plain');
+  }
+}
+
+const server = createServer(async (req, res) => {
+  // Refuse anything not addressed to localhost (blocks DNS rebinding).
+  if (!ALLOWED_HOSTS.has(req.headers.host)) return send(res, 403, 'Forbidden host', 'text/plain');
+  const { pathname } = new URL(req.url, `http://${req.headers.host}`);
+  try {
+    if (pathname === '/api/run') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+      return await handleRun(req, res);
+    }
+    if (pathname === '/api/levels' && req.method === 'GET') {
+      return send(res, 200, { levels });
+    }
+    if (req.method === 'GET') return await handleStatic(req, res, pathname);
+    send(res, 405, 'Method not allowed', 'text/plain');
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) send(res, 500, 'Internal error', 'text/plain');
+  }
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is in use. Start with another port: PORT=8138 npm start`);
+    process.exit(1);
+  }
+  throw err;
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Swift array game (native spike) on http://localhost:${PORT}`);
+  console.log(`Listening on ${HOST} only. Player code runs as a sandboxed local process.`);
+});

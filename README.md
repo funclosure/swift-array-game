@@ -1,0 +1,20 @@
+# Swift array game
+
+A browser game where you write Swift to transform arrays. The Mac compiles it.
+
+This is the **native spike** from `docs/brief.md`. A local server compiles the player's Swift with the Mac's `swiftc` and runs it as a sandboxed local process. The browser shows compiler diagnostics, or each test case's result. The plan and the defaults chosen are in `docs/plan.md`.
+
+## Run
+
+```sh
+npm start            # PORT=8138 npm start for another port
+```
+
+Then open http://localhost:8137. Needs Node ≥ 22 and Xcode's Swift; there are no npm dependencies. The server listens on 127.0.0.1 only. 
+## Player contract
+
+```swift
+func transform(_ array: [Int]) -> [Int]
+```
+
+The game calls it on the starting array and on a few hidden test arrays. A level is solved when every result matches.

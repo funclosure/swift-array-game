@@ -1,0 +1,12 @@
+{
+  "name": "swift-array-game",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser game where the player writes Swift to transform arrays; the Mac compiles it.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test test/"
+  }
+}

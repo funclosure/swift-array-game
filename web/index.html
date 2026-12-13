@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swift array game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Swift array game</h1>
+    <span class="tag">native spike · compiled on this Mac</span>
+  </header>
+
+  <main class="layout">
+    <nav class="levels" aria-label="Levels">
+      <h2>Levels</h2>
+      <ol id="level-list"></ol>
+    </nav>
+
+    <section class="work">
+      <div class="brief">
+        <h2 id="level-title">Loading…</h2>
+        <p id="level-goal"></p>
+        <div class="arrays">
+          <div><span class="label">Start</span><div class="cells" id="start-cells"></div></div>
+          <div><span class="label">Target</span><div class="cells" id="target-cells"></div></div>
+        </div>
+      </div>
+
+      <div class="editor-wrap">
+        <div class="editor-bar">
+          <span class="file">player.swift</span>
+          <span class="spacer"></span>
+          <button type="button" id="reset" class="ghost">Reset</button>
+          <button type="button" id="run">Run <kbd>⌘↵</kbd></button>
+        </div>
+        <div class="editor">
+          <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+          <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Swift code"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="output" aria-live="polite">
+      <h2>Result</h2>
+      <div id="status" class="status idle">Write <code>transform(_:)</code>, then run it.</div>
+      <div id="results"></div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
