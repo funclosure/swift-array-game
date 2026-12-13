@@ -26,3 +26,7 @@ The game calls it on the starting array and on a few hidden test arrays. A level
 `web/index.html` is the whole interface: a Swift editor with syntax colours, plus coloured tiles. When the local server serves it, it detects `/api/levels` and every Run compiles with `swiftc` on the Mac. Opened anywhere else, for example as the private claude.ai artifact, it can't reach the Mac. There it falls back to `web/swiftlet.js`, a small in-page Swift subset whose error messages use `swiftc`'s wording. That fallback is only for trying the interface; the brief keeps in-browser interpreters out of scope for the real game.
 
 The level list is in both `server/levels.mjs` and the page, so keep the two in sync.
+
+## Coach (tips from Claude)
+
+On the local server, **Get tips** sends your code to `POST /api/tips`. The server compiles and runs the code again, then asks a headless Claude Code session for at most 3 tips (`claude -p`, `server/coach.mjs`). That session runs with no tools and no MCP servers, in an empty temp dir, and uses the `claude` CLI's existing login, so no API key is needed. If some tests fail, the coach gives a nudge, not the answer; if all pass, it suggests more idiomatic or faster Swift. The model defaults to `sonnet`; set `GAME_COACH_MODEL` to change it. For streaming or follow-up questions, switch to `@anthropic-ai/claude-agent-sdk`, as other Claude Code apps do.

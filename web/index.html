@@ -25,7 +25,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
 button{font:inherit;color:inherit}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-code,kbd,pre,textarea{font-family:var(--mono)}
+code,kbd,pre,textarea{font-family:var(--mono);font-variant-ligatures:none}
 h1,h2,h3,p{margin:0}
 
 /* board band */
@@ -114,6 +114,15 @@ h1,h2,h3,p{margin:0}
 .diag .sev{font-weight:800;font-size:12px;margin-right:6px}
 .diag.error .sev{color:var(--fail)}.diag.warning .sev{color:var(--warn)}
 .diag .where{font:13px var(--mono);color:var(--muted);margin-top:2px}
+.coach{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;background:light-dark(#fff8f4,#1f1a1a)}
+.coach-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.coach-head .note{font-size:13px}
+.tipbtn{background:transparent;border:1px solid var(--accent);color:var(--accent);height:40px}
+.tipbtn:disabled{opacity:.6;cursor:progress}
+#tips:empty{display:none}
+#tips ul{margin:0;padding-left:20px;display:grid;gap:8px}
+#tips code{font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+#tips .meta{color:var(--muted);font-size:12px;margin-top:6px}
 .case{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
 .chead{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
 .badge{font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
@@ -182,6 +191,13 @@ pre.log{margin:4px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);
   <section class="card out" aria-live="polite">
     <h2>Result</h2>
     <div class="status" id="status">Write <code>transform(_:)</code>, then press Run.</div>
+    <div class="coach" data-engine="mac" hidden>
+      <div class="coach-head">
+        <span><b>Coach</b> <span class="note">Claude reads your code and the test results</span></span>
+        <button class="btn tipbtn" id="tipsBtn" type="button">Get tips</button>
+      </div>
+      <div id="tips" aria-live="polite"></div>
+    </div>
     <div id="results" style="display:grid;gap:10px"></div>
   </section>
 </main>
@@ -351,6 +367,7 @@ function select(id) {
   marks.clear(); paint(); renderLevels();
   setStatus('', 'Write <code>transform(_:)</code>, then press Run.');
   $('results').innerHTML = '';
+  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = false;
 }
 $('hintBtn').addEventListener('click', () => { $('hint').hidden = !$('hint').hidden; });
 let resetArmed = null;
@@ -477,6 +494,38 @@ async function run() {
   finally { btn.disabled = false; running = false; }
 }
 $('run').addEventListener('click', run);
+
+// Coach: ask a headless Claude session (via the local server) for tips.
+function renderTips(text) {
+  const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const items = [];
+  for (const line of text.split('\n')) {
+    if (/^\s*[-*•]\s+/.test(line)) items.push(line.replace(/^\s*[-*•]\s+/, ''));
+    else if (line.trim() && items.length) items[items.length - 1] += ' ' + line.trim();
+    else if (line.trim()) items.push(line.trim());
+  }
+  return '<ul>' + items.map((t) => `<li>${inline(t)}</li>`).join('') + '</ul>';
+}
+let tipsFor = 0;
+$('tipsBtn').addEventListener('click', async () => {
+  if (!current) return;
+  const btn = $('tipsBtn'), out = $('tips');
+  const ticket = ++tipsFor;
+  const levelId = current.id;
+  btn.disabled = true;
+  out.innerHTML = '<p class="note">Claude is reading your code…</p>';
+  try {
+    const res = await fetch('/api/tips', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ levelId, source: code.value }) });
+    const data = await res.json().catch(() => ({ error: `The server answered ${res.status}` }));
+    if (ticket !== tipsFor || current.id !== levelId) return;
+    if (!res.ok || !data.ok) out.innerHTML = `<p class="note">${esc(data.error || 'No tips this time.')}</p>`;
+    else out.innerHTML = renderTips(data.tips) + `<p class="meta">Claude (${esc(data.model)}) · ${(data.ms / 1000).toFixed(1)} s</p>`;
+  } catch {
+    if (ticket === tipsFor) out.innerHTML = '<p class="note">Could not reach the server on the Mac.</p>';
+  } finally {
+    if (ticket === tipsFor) btn.disabled = false;
+  }
+});
 $('verdict').addEventListener('click', (e) => { const b = e.target.closest('[data-next]'); if (b) { select(b.dataset.next); window.scrollTo({ top: 0 }); } });
 
 function setEngine(e) {

@@ -7,6 +7,7 @@ import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { levels, levelById } from './levels.mjs';
 import { compileAndRun, LIMITS } from './runner.mjs';
+import { coach } from './coach.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8137;
@@ -61,10 +62,10 @@ function readBody(req, limit) {
   });
 }
 
-async function handleRun(req, res) {
-  // Only our own page may make the Mac compile and run code:
-  // a JSON content type forces a CORS preflight (which we never approve),
-  // and the Origin check rejects any other site.
+// Shared checks for the POST endpoints. Only our own page may use them:
+// a JSON content type forces a CORS preflight (which we never approve),
+// and the Origin check rejects any other site.
+async function readSubmission(req, res) {
   if (!ALLOWED_ORIGINS.has(req.headers.origin)) return send(res, 403, { error: 'Forbidden origin' });
   if (!(req.headers['content-type'] || '').startsWith('application/json')) {
     return send(res, 415, { error: 'Expected application/json' });
@@ -81,6 +82,35 @@ async function handleRun(req, res) {
     return send(res, 400, { error: `Source must be text under ${LIMITS.sourceBytes / 1024} KB` });
   }
   if (waiting >= MAX_WAITING) return send(res, 429, { error: 'Too many submissions waiting; try again in a moment' });
+  return { level, source: payload.source };
+}
+
+// One coaching session at a time.
+let coaching = false;
+async function handleReview(req, res) {
+  const sub = await readSubmission(req, res);
+  if (!sub || res.headersSent) return;
+  if (coaching) return send(res, 429, { error: 'Claude is still answering the last request' });
+  coaching = true;
+  try {
+    // Re-run the code so the tips are based on what swiftc actually did.
+    const outcome = await enqueue(() => compileAndRun(sub.source, sub.level.cases));
+    const tips = await coach(sub.level, sub.source, outcome);
+    console.log(`[tips] ${sub.level.id}: ${tips.ok ? 'answered' : 'failed'} (${tips.ms} ms)`);
+    send(res, 200, tips);
+  } catch (err) {
+    console.error('[tips] internal error', err);
+    send(res, 500, { error: 'Internal error while asking Claude' });
+  } finally {
+    coaching = false;
+  }
+}
+
+async function handleRun(req, res) {
+  const sub = await readSubmission(req, res);
+  if (!sub || res.headersSent) return;
+  const { level } = sub;
+  const payload = sub;
 
   try {
     const result = await enqueue(() => compileAndRun(payload.source, level.cases));
@@ -115,6 +145,10 @@ const server = createServer(async (req, res) => {
     if (pathname === '/api/run') {
       if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
       return await handleRun(req, res);
+    }
+    if (pathname === '/api/tips') {
+      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST' });
+      return await handleReview(req, res);
     }
     if (pathname === '/api/levels' && req.method === 'GET') {
       return send(res, 200, { levels });
