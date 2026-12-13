@@ -28,205 +28,219 @@ button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outl
 code,kbd,pre,textarea{font-family:var(--mono);font-variant-ligatures:none}
 h1,h2,h3,p{margin:0}
 
-/* board band */
-.board{background:var(--board);color:var(--board-ink)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-.bar{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
-.brand{font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px}
+/* layout: one screen on desktop, each pane scrolls on its own */
+.top{background:var(--board);color:var(--board-ink);display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #2a2b33;position:relative;z-index:2}
+.brand{font-weight:800;font-size:16px;display:flex;align-items:center;gap:9px;white-space:nowrap}
 .brand svg{flex:none}
-.mode{color:var(--board-muted);font-size:14px;border:1px solid #33343e;border-radius:999px;padding:3px 10px}
-.mode[hidden],[data-engine][hidden]{display:none}
-.progress{color:var(--board-muted);font-size:14px;margin-left:auto}
-.levels{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:4px}
-.levels button{height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid #33343e;background:var(--board2);
-  color:var(--board-ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.levels{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:0 1 auto}
+.levels::-webkit-scrollbar{display:none}
+.levels button{flex:none;height:40px;min-width:40px;padding:0 11px;border-radius:10px;border:1px solid #33343e;background:var(--board2);
+  color:var(--board-ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px}
 .levels button:hover{border-color:#555665}
 .levels button[aria-current=true]{background:var(--board-ink);color:var(--board);border-color:var(--board-ink)}
 .levels .n{font-family:var(--mono);opacity:.7}
 .levels .ok{color:#6fdc8c;font-weight:800}
 .levels button[aria-current=true] .ok{color:#1f7a3a}
 .levels .t{display:none}
-@media(min-width:900px){.levels .t{display:inline}}
+@media(min-width:1380px){.levels .t{display:inline}}
+.spacer{flex:1}
+.mode{color:var(--board-muted);font-size:13px;border:1px solid #33343e;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.mode[hidden],[data-engine][hidden]{display:none}
+.progress{color:var(--board-muted);font-size:14px;white-space:nowrap}
+.about{position:relative}
+.about summary{list-style:none;cursor:pointer;height:40px;width:40px;border-radius:10px;border:1px solid #33343e;display:grid;place-items:center;font-weight:800;color:var(--board-ink)}
+.about summary::-webkit-details-marker{display:none}
+.about[open] summary{background:var(--board-ink);color:var(--board)}
+.about .pop{position:absolute;right:0;top:48px;width:min(440px,calc(100vw - 32px));background:var(--panel);color:var(--muted);border:1px solid var(--line);
+  border-radius:14px;padding:16px;display:grid;gap:14px;font-size:14px;box-shadow:0 18px 40px rgb(0 0 0 / .35)}
+.about h3{color:var(--ink);font-size:15px;margin-bottom:4px}
+.about ul{margin:0;padding-left:18px}
+.about code{color:var(--ink);font-size:13px}
+@media(max-width:700px){.mode,.brand span,.progress{display:none}.top{gap:8px;padding:10px 12px}}
 
-.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:26px 0 30px}
-.stage h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
-.goal{font-size:18px;color:#d6d6dc;max-width:62ch}
-.rows{display:grid;gap:12px}
-.row{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:12px}
-.row .lab{color:var(--board-muted);font-size:14px;font-weight:600}
-.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;align-items:center}
-.tile{--h:20;min-width:52px;height:52px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;
-  font:700 20px var(--mono);font-variant-numeric:tabular-nums;color:#15161a;background:hsl(var(--h) 78% 72%);
+.app{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:14px;padding:14px 16px 16px}
+.left{display:flex;flex-direction:column;gap:14px;min-height:0}
+@media(min-width:1000px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  .app{flex:1;min-height:0}
+  .editor{flex:1;min-height:0}
+  .out{overflow:auto;min-height:0}
+}
+@media(max-width:999px){.app{grid-template-columns:minmax(0,1fr)}.ed{min-height:300px}}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:14px;padding:14px 16px;display:grid;gap:10px;border:1px solid #2a2b33}
+.bhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bhead h1{font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em;margin-right:auto}
+.goal{font-size:15px;color:#d6d6dc}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:10px}
+.row .lab{color:var(--board-muted);font-size:13px;font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:42px;align-items:center}
+.tile{--h:20;min-width:42px;height:42px;padding:0 8px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  font:700 17px var(--mono);font-variant-numeric:tabular-nums;color:#15161a;background:hsl(var(--h) 78% 72%);
   box-shadow:inset 0 -4px 0 hsl(var(--h) 55% 52%)}
 .tile.bad{outline:3px solid #ff5b4d;outline-offset:2px}
 .tile.ghost{background:transparent;box-shadow:none;border:2px dashed #4a4b57;color:var(--board-muted)}
-.empty{font:600 15px var(--mono);color:var(--board-muted);border:2px dashed #4a4b57;border-radius:12px;padding:12px 14px}
-.arrow{color:var(--accent);font:700 14px var(--sans);display:flex;align-items:center;gap:8px;padding-left:88px}
-.arrow svg{flex:none}
+.empty{font:600 14px var(--mono);color:var(--board-muted);border:2px dashed #4a4b57;border-radius:10px;padding:9px 12px}
 .yours[hidden]{display:none}
-.verdict{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;flex-wrap:wrap}
-.verdict .pill{padding:6px 12px;border-radius:999px;background:#2b2c35}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;flex-wrap:wrap}
+.verdict:empty{display:none}
+.verdict .pill{padding:5px 11px;border-radius:999px;background:#2b2c35}
 .verdict.win .pill{background:#1f7a3a;color:#fff}
 .verdict.lose .pill{background:#7a221d;color:#fff}
-.next{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.next{height:36px;padding:0 14px;border-radius:9px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){
-  .pop .tile{animation:pop .32s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*45ms)}
+  .pop-in .tile{animation:pop .32s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*45ms)}
   @keyframes pop{from{transform:translateY(10px) scale(.6);opacity:0}}
 }
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.arrow{padding-left:0}.tile{min-width:44px;height:44px;font-size:17px}}
 
-/* workspace */
-.work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;padding:22px 20px 30px;align-items:start}
-@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
-.editor{background:var(--code);border-radius:14px;overflow:hidden;border:1px solid #2c2d36}
-.edbar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid #2c2d36;flex-wrap:wrap}
+.editor{background:var(--code);border-radius:14px;overflow:hidden;border:1px solid #2c2d36;display:flex;flex-direction:column}
+.edbar{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border-bottom:1px solid #2c2d36;flex-wrap:wrap}
 .file{font:13px var(--mono);color:var(--code-muted);margin-right:auto}
-.btn{height:44px;padding:0 14px;border-radius:10px;cursor:pointer;font-weight:600;font-size:15px}
+.btn{height:38px;padding:0 13px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14px}
 .ghostbtn{background:transparent;border:1px solid #3a3b46;color:var(--code-ink)}
 .ghostbtn:hover{border-color:#5a5b68}
 .run{background:var(--accent);color:var(--accent-ink);border:0;font-weight:800;display:inline-flex;align-items:center;gap:8px}
 .run kbd{font:600 12px var(--sans);opacity:.85}
 .run:disabled{opacity:.6;cursor:progress}
-.ed{display:flex;font-size:14px;line-height:22px}
-.gut{margin:0;padding:14px 10px 14px 12px;text-align:right;color:var(--code-muted);user-select:none;min-width:44px;border-right:1px solid #2c2d36;font:inherit;font-family:var(--mono)}
+.ed{display:flex;font-size:14px;line-height:22px;flex:1;min-height:0;overflow:auto;cursor:text}
+.gut{margin:0;padding:12px 10px 12px 12px;text-align:right;color:var(--code-muted);user-select:none;min-width:44px;border-right:1px solid #2c2d36;font:inherit;font-family:var(--mono);align-self:stretch;min-height:100%}
 .gut .e{color:#ff6b5e;font-weight:700}.gut .w{color:#ffcf5c;font-weight:700}
-.codebox{flex:1;overflow-x:auto}
+.codebox{flex:1;overflow-x:auto;overflow-y:hidden}
 .inner{position:relative;display:inline-block;min-width:100%}
-.hl,#code{margin:0;padding:14px 16px;font:inherit;font-family:var(--mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;tab-size:4;white-space:pre;letter-spacing:0;word-spacing:0}
-.hl{color:var(--code-ink);min-height:330px;pointer-events:none}
+.hl,#code{margin:0;padding:12px 16px;font:inherit;font-family:var(--mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0;tab-size:4;white-space:pre;letter-spacing:0;word-spacing:0}
+.hl{color:var(--code-ink);pointer-events:none}
 #code{position:absolute;inset:0;width:100%;height:100%;resize:none;border:0;outline:none;background:transparent;color:transparent;
   caret-color:#fff;overflow:hidden}
 #code::selection{background:#3d5a8a;color:transparent}
 .k{color:#ff7ab2}.s{color:#ff8170}.c{color:#7f8c98;font-style:italic}.d{color:#d9c97c}.ty{color:#5dd8ff}.f{color:#67b7a4}.v{color:#b281eb}
-.hint{padding:12px 14px;border-top:1px solid #2c2d36;color:#c9c9d1;font-size:15px}
+.hint{padding:10px 14px;border-top:1px solid #2c2d36;color:#c9c9d1;font-size:14px}
 .hint[hidden]{display:none}
 .hint code{color:#fff}
 
-.out{padding:16px;display:grid;gap:12px}
+.out{padding:14px;display:flex;flex-direction:column;gap:10px}
 .out h2{font-size:15px;font-weight:700}
-.status{padding:12px 14px;border-radius:10px;background:var(--bg);font-weight:600}
+.status{padding:10px 12px;border-radius:10px;background:var(--bg);font-weight:600}
 .status small{display:block;font-weight:400;color:var(--muted);margin-top:2px;font-size:13px}
 .status.pass{background:var(--pass-bg);color:var(--pass)}
 .status.fail{background:var(--fail-bg);color:var(--fail)}
-.diag{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);background:none;border-radius:10px;padding:10px 12px}
+.diag{display:block;width:100%;text-align:left;cursor:pointer;border:1px solid var(--line);background:none;border-radius:10px;padding:9px 12px}
 .diag:hover{border-color:var(--muted)}
 .diag .sev{font-weight:800;font-size:12px;margin-right:6px}
 .diag.error .sev{color:var(--fail)}.diag.warning .sev{color:var(--warn)}
 .diag .where{font:13px var(--mono);color:var(--muted);margin-top:2px}
-.coach{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;background:light-dark(#fff8f4,#1f1a1a)}
+.coach{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;background:light-dark(#fff8f4,#1f1a1a)}
 .coach-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .coach-head .note{font-size:13px}
-.tipbtn{background:transparent;border:1px solid var(--accent);color:var(--accent);height:40px}
+.tipbtn{background:transparent;border:1px solid var(--accent);color:var(--accent);height:34px}
 .tipbtn:disabled{opacity:.6;cursor:progress}
 #tips:empty{display:none}
-#tips ul{margin:0;padding-left:20px;display:grid;gap:8px}
-#tips code{font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+#tips ul{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+#tips code{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
 #tips .meta{color:var(--muted);font-size:12px;margin-top:6px}
-.case{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+#results{display:grid;gap:8px}
+.case{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.case.ok{padding:8px 12px}
 .chead{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.chead .tiles{min-height:0;gap:4px}
 .badge{font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
 .badge.pass{background:var(--pass-bg);color:var(--pass)}
 .badge.fail,.badge.crash,.badge.timeout{background:var(--fail-bg);color:var(--fail)}
 .chead .ms{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-.mini{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--muted)}
-.mini .tiles{min-height:0;gap:5px}
-.mini .tile{min-width:32px;height:32px;font-size:14px;border-radius:8px;padding:0 6px;box-shadow:inset 0 -3px 0 hsl(var(--h) 55% 52%)}
-.mini .empty{padding:4px 8px;border-radius:8px;font-size:13px;color:var(--muted);border-color:var(--line)}
+.mini{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.mini .tiles,.chead .tiles{min-height:0;gap:4px}
+.mini .tile,.chead .tile{min-width:28px;height:28px;font-size:13px;border-radius:7px;padding:0 5px;box-shadow:inset 0 -3px 0 hsl(var(--h) 55% 52%)}
+.mini .empty,.chead .empty{padding:2px 7px;border-radius:7px;font-size:12px;color:var(--muted);border-width:1px;border-color:var(--line)}
 .note{color:var(--muted);font-size:14px}
-pre.log{margin:4px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.5;
-  white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
-
-.about{border-top:1px solid var(--line);padding:22px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;color:var(--muted);font-size:15px}
-@media(max-width:900px){.about{grid-template-columns:minmax(0,1fr)}}
-.about h3{color:var(--ink);font-size:16px;margin-bottom:6px}
-.about ul{margin:0;padding-left:18px}
-.about code{color:var(--ink);font-size:13.5px}
+details.out-log summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.5;
+  white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
 </style>
 </head>
 <body>
-<section class="board">
-  <div class="wrap">
-    <div class="bar">
-      <div class="brand">
-        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="7" width="7" height="12" rx="2" fill="#f05138"/><rect x="10" y="4" width="7" height="18" rx="2" fill="#ffc46b"/><rect x="19" y="10" width="6" height="9" rx="2" fill="#7cc6ff"/></svg>
-        Swift array game
+<header class="top">
+  <div class="brand">
+    <svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="7" width="7" height="12" rx="2" fill="#f05138"/><rect x="10" y="4" width="7" height="18" rx="2" fill="#ffc46b"/><rect x="19" y="10" width="6" height="9" rx="2" fill="#7cc6ff"/></svg>
+    <span>Swift array game</span>
+  </div>
+  <nav class="levels" id="levels" aria-label="Levels"></nav>
+  <div class="spacer"></div>
+  <span class="mode" data-engine="mac" hidden>swiftc on the Mac</span>
+  <span class="mode" data-engine="preview">browser preview</span>
+  <div class="progress" id="progress">0 of 7 solved</div>
+  <details class="about">
+    <summary aria-label="How this works">?</summary>
+    <div class="pop">
+      <div data-engine="mac" hidden>
+        <h3>How this runs</h3>
+        <p>Each Run sends your code to the local server on the Mac. It compiles it with <code>swiftc</code> in a fresh temporary folder, then runs it in macOS's sandbox with a 2-second limit per test. Each level checks the starting array and three hidden ones. <b>Get tips</b> asks Claude to review your code and the results.</p>
       </div>
-      <span class="mode" data-engine="mac" hidden>compiled with swiftc on the Mac</span>
-      <span class="mode" data-engine="preview">browser preview</span>
-      <div class="progress" id="progress">0 of 7 solved</div>
+      <div data-engine="mac" hidden>
+        <h3>Swift that works here</h3>
+        <p>Everything in the Swift standard library: arrays, <code>Set</code>, dictionaries, closures, your own functions, structs and enums. Top-level statements don't compile, because the game calls your <code>transform(_:)</code>. <code>print</code> output appears with each test.</p>
+      </div>
+      <div data-engine="preview">
+        <h3>How this preview runs</h3>
+        <p>This page can't reach a Mac's compiler, so it runs your Swift with a small in-page interpreter, and its error messages follow <code>swiftc</code>'s wording. In the real game a local server on the Mac compiles your code with <code>swiftc</code> and runs it. Each level checks the starting array and three hidden ones.</p>
+      </div>
+      <div data-engine="preview">
+        <h3>Swift that works here</h3>
+        <ul>
+          <li><code>func</code> (labels, defaults, <code>inout</code>), <code>let</code>/<code>var</code>, <code>if</code>/<code>guard</code>/<code>if let</code>, <code>while</code>, <code>repeat</code>, <code>for … in … where</code></li>
+          <li>Closures: <code>{ $0 * 2 }</code>, <code>{ a, b in … }</code>, trailing closures, <code>sorted(by: &gt;)</code></li>
+          <li><code>Int</code>, <code>Bool</code>, <code>String</code>, arrays, <code>Set</code>, dictionaries, tuples, optionals, ranges, <code>stride</code></li>
+          <li>Not yet: <code>struct</code>/<code>class</code>/<code>enum</code>, <code>switch</code>, <code>Double</code>, generics</li>
+        </ul>
+      </div>
     </div>
-    <nav class="levels" id="levels" aria-label="Levels"></nav>
-    <div class="stage">
-      <div>
+  </details>
+</header>
+
+<main class="app">
+  <div class="left">
+    <section class="board" aria-label="Level">
+      <div class="bhead">
         <h1 id="title">Loading levels</h1>
-        <p class="goal" id="goal"></p>
+        <div class="verdict" id="verdict"></div>
       </div>
+      <p class="goal" id="goal"></p>
       <div class="rows">
         <div class="row"><span class="lab">Start</span><div class="tiles" id="start"></div></div>
-        <div class="arrow"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v13M3 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><code>transform(_:)</code></div>
         <div class="row"><span class="lab">Target</span><div class="tiles" id="target"></div></div>
         <div class="row yours" id="yoursRow" hidden><span class="lab">Yours</span><div class="tiles" id="yours"></div></div>
       </div>
-      <div class="verdict" id="verdict"></div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<main class="wrap work">
-  <section class="editor" aria-label="Code editor">
-    <div class="edbar">
-      <span class="file">player.swift</span>
-      <button class="btn ghostbtn" id="hintBtn" type="button">Hint</button>
-      <button class="btn ghostbtn" id="reset" type="button">Reset</button>
-      <button class="btn run" id="run" type="button">Run <kbd id="kbd">⌘↵</kbd></button>
-    </div>
-    <div class="ed">
-      <pre class="gut" id="gut" aria-hidden="true">1</pre>
-      <div class="codebox"><div class="inner"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
-    </div>
-    <p class="hint" id="hint" hidden></p>
-  </section>
+    <section class="editor" aria-label="Code editor">
+      <div class="edbar">
+        <span class="file">player.swift</span>
+        <button class="btn ghostbtn" id="hintBtn" type="button">Hint</button>
+        <button class="btn ghostbtn" id="reset" type="button">Reset</button>
+        <button class="btn run" id="run" type="button">Run <kbd id="kbd">⌘↵</kbd></button>
+      </div>
+      <p class="hint" id="hint" hidden></p>
+      <div class="ed" id="ed">
+        <pre class="gut" id="gut" aria-hidden="true">1</pre>
+        <div class="codebox"><div class="inner"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Swift code"></textarea></div></div>
+      </div>
+    </section>
+  </div>
 
   <section class="card out" aria-live="polite">
     <h2>Result</h2>
     <div class="status" id="status">Write <code>transform(_:)</code>, then press Run.</div>
     <div class="coach" data-engine="mac" hidden>
       <div class="coach-head">
-        <span><b>Coach</b> <span class="note">Claude reads your code and the test results</span></span>
+        <span><b>Coach</b> <span class="note">Claude reviews your code and the results</span></span>
         <button class="btn tipbtn" id="tipsBtn" type="button">Get tips</button>
       </div>
       <div id="tips" aria-live="polite"></div>
     </div>
-    <div id="results" style="display:grid;gap:10px"></div>
+    <div id="results"></div>
   </section>
 </main>
-
-<footer class="wrap about">
-  <div>
-    <div data-engine="mac" hidden>
-    <h3>How this runs</h3>
-    <p>Each Run sends your code to the local server on the Mac. It compiles it with <code>swiftc</code> in a fresh temporary folder, then runs it in macOS's sandbox with a 2-second limit per test. Each level checks the starting array and three hidden ones.</p>
-    </div>
-    <div data-engine="preview">
-    <h3>How this preview runs</h3>
-    <p>This page can't reach a Mac's compiler, so it runs your Swift with a small in-page interpreter, and its error messages follow <code>swiftc</code>'s wording. In the real game a local server on the Mac compiles your code with <code>swiftc</code> and runs it. Each level checks the starting array and three hidden ones.</p>
-    </div>
-  </div>
-  <div data-engine="mac" hidden>
-    <h3>Swift that works here</h3>
-    <p>Everything in the Swift standard library: arrays, <code>Set</code>, dictionaries, closures, your own functions, structs and enums. Top-level statements don't compile, because the game calls your <code>transform(_:)</code>. <code>print</code> output appears with each test.</p>
-  </div>
-  <div data-engine="preview">
-    <h3>Swift that works here</h3>
-    <ul>
-      <li><code>func</code> (labels, defaults, <code>inout</code>), <code>let</code>/<code>var</code>, <code>if</code>/<code>guard</code>/<code>if let</code>, <code>while</code>, <code>repeat</code>, <code>for … in … where</code></li>
-      <li>Closures: <code>{ $0 * 2 }</code>, <code>{ a, b in … }</code>, trailing closures, <code>sorted(by: &gt;)</code></li>
-      <li><code>Int</code>, <code>Bool</code>, <code>String</code>, arrays, <code>Set</code>, dictionaries, tuples, optionals, ranges, <code>stride</code></li>
-      <li>Not yet: <code>struct</code>/<code>class</code>/<code>enum</code>, <code>switch</code>, <code>Double</code>, generics</li>
-    </ul>
-  </div>
-</footer>
 
 <script src="swiftlet.js"></script>
 <script>
@@ -396,13 +410,20 @@ function markLines(diags) {
 }
 function caseHTML(r, i) {
   const label = { pass: 'pass', fail: 'wrong', crash: 'crashed', timeout: 'too slow' }[r.status];
-  let h = `<div class="case"><div class="chead"><span class="badge ${r.status}">${label}</span><span>${i === 0 ? 'Starting array' : 'Hidden test ' + i}</span><span class="ms">${r.ms} ms</span></div>`;
+  const name = i === 0 ? 'Starting array' : 'Hidden test ' + i;
+  const printed = r.output ? r.output.replace(/\n$/, '') : '';
+  if (r.status === 'pass') {
+    // Passing cases stay on one line; their print output is tucked away.
+    return `<div class="case ok"><div class="chead"><span class="badge pass">pass</span><span>${name}</span><div class="tiles">${tiles(r.actual)}</div><span class="ms">${r.ms} ms</span></div>` +
+      (printed ? `<details class="out-log"><summary>Printed ${printed.split('\n').length} line${printed.includes('\n') ? 's' : ''}</summary><pre class="log">${esc(printed)}</pre></details>` : '') + '</div>';
+  }
+  let h = `<div class="case"><div class="chead"><span class="badge ${r.status}">${label}</span><span>${name}</span><span class="ms">${r.ms} ms</span></div>`;
   h += `<div class="mini"><span>Input</span><div class="tiles">${tiles(r.input)}</div></div>`;
   h += `<div class="mini"><span>Yours</span><div class="tiles">${tiles(r.actual, r.status === 'fail' ? r.expected : null)}</div></div>`;
   if (r.status !== 'pass') h += `<div class="mini"><span>Target</span><div class="tiles">${tiles(r.expected)}</div></div>`;
   if (r.status === 'timeout') h += `<p class="note">Stopped after ${engine === 'mac' ? '2 seconds' : '10 million steps'}. Is there a loop that never ends?</p>`;
   if (r.status === 'crash' && r.exit) h += `<p class="note">The program stopped (${esc(r.exit)}).</p>`;
-  if (r.output) h += `<div><p class="note">Printed</p><pre class="log">${esc(r.output.replace(/\n$/, ''))}</pre></div>`;
+  if (printed) h += `<div><p class="note">Printed</p><pre class="log">${esc(printed)}</pre></div>`;
   if (r.stderr) h += `<div><p class="note">Error output</p><pre class="log">${esc(r.stderr)}</pre></div>`;
   return h + '</div>';
 }
@@ -424,7 +445,7 @@ function showResults(results, diags, timing) {
   const first = results[0];
   $('yoursRow').hidden = false;
   const y = $('yours');
-  y.classList.remove('pop'); void y.offsetWidth; y.classList.add('pop');
+  y.classList.remove('pop-in'); void y.offsetWidth; y.classList.add('pop-in');
   y.innerHTML = tiles(first.actual, first.status === 'fail' ? first.expected : null);
   const idx = LEVELS.indexOf(current);
   const nextLevel = LEVELS.slice(idx + 1).find((l) => !solved.has(l.id)) || LEVELS.find((l) => !solved.has(l.id) && l !== current);
@@ -439,6 +460,7 @@ function showResults(results, diags, timing) {
     $('verdict').innerHTML = `<span class="pill">${passed} of ${results.length} match</span>`;
   }
   $('results').innerHTML = diags.map(diagHTML).join('') + results.map(caseHTML).join('');
+  document.querySelector('.out').scrollTop = 0;
 }
 const nCases = (n) => (n === 1 ? '1 error' : `${n} errors`);
 
@@ -488,6 +510,7 @@ async function run() {
   const btn = $('run');
   btn.disabled = true;
   setStatus('', engine === 'mac' ? 'Compiling on the Mac…' : 'Compiling…');
+  tipsFor++; $('tips').innerHTML = ''; $('tipsBtn').disabled = false; // tips were for the previous code
   await new Promise((r) => setTimeout(r, 16)); // let the status paint
   try { await (engine === 'mac' ? runOnMac() : runInPage()); }
   catch (err) { setStatus('fail', 'Something went wrong while running: ' + esc(err.message)); console.error(err); }
@@ -526,7 +549,16 @@ $('tipsBtn').addEventListener('click', async () => {
     if (ticket === tipsFor) btn.disabled = false;
   }
 });
-$('verdict').addEventListener('click', (e) => { const b = e.target.closest('[data-next]'); if (b) { select(b.dataset.next); window.scrollTo({ top: 0 }); } });
+$('verdict').addEventListener('click', (e) => { const b = e.target.closest('[data-next]'); if (b) { select(b.dataset.next); window.scrollTo({ top: 0 }); code.focus(); } });
+// Clicking the empty editor area below the code puts the caret at the end.
+$('ed').addEventListener('mousedown', (e) => {
+  if (e.target === code) return;
+  e.preventDefault();
+  code.focus();
+  code.setSelectionRange(code.value.length, code.value.length);
+});
+// Close the "?" panel when clicking elsewhere.
+document.addEventListener('click', (e) => { const d = document.querySelector('.about'); if (d.open && !d.contains(e.target)) d.open = false; });
 
 function setEngine(e) {
   engine = e;
