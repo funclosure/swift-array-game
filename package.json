@@ -9,7 +9,6 @@
   },
   "scripts": {
     "start": "node server/index.mjs",
-    "start:tailnet": "GAME_PROXY_HOSTS=<your-mac>.<tailnet>.ts.net:8137 node server/index.mjs",
-    "test": "node --test test/"
+    "start:tailnet": "node server/index.mjs --tailnet"
   }
 }

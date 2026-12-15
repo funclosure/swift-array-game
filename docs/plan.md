@@ -1,6 +1,6 @@
 # Plan: native spike
 
-The brief allows a first spike that compiles and runs the player's Swift natively on the Mac and shows the result in the browser. This is that spike. The WebAssembly path waits until the owner decides whether to install a swift.org toolchain and its WebAssembly SDK.
+The brief allows a first spike that compiles and runs the player's Swift natively on the Mac and shows the result in the browser. This is that spike. The WebAssembly path waits for a decision on installing a swift.org toolchain and its WebAssembly SDK.
 
 ## What gets built
 
@@ -26,7 +26,7 @@ func transform(_ array: [Int]) -> [Int] {
 - Only the Swift standard library is promised. The harness doesn't import Foundation. That keeps the contract valid for a later WebAssembly build.
 - The server writes `player.swift` (the player's text) and a generated `main.swift` harness. The harness calls `transform` on one case, chosen by a command-line argument, and prints the result on a marker line. The marker carries a random nonce for each submission.
 
-## Game rules (defaults until the owner writes his)
+## Game rules (defaults until real rules are written)
 
 - A level has a goal, a starting array, and a few more hidden test inputs, including edge cases such as an empty array. The code runs on every case.
 - A level is solved when every case returns the expected array. The UI shows which cases failed and why.
@@ -38,7 +38,7 @@ func transform(_ array: [Int]) -> [Int] {
 
 - The server listens on `127.0.0.1` only.
 - Requests whose `Host` isn't `localhost`/`127.0.0.1` on our port are refused. That blocks DNS rebinding.
-- Exception, opted into by the owner on 2026-12-13 (this departs from the brief's "local machine only"): `npm run start:tailnet` also accepts `<your-mac>.<tailnet>.ts.net:8137` and its `https` origin, reached through `tailscale serve` on this Mac. Only devices on his tailnet can reach it.
+- Opt-in exception (this departs from the brief's "local machine only"): `npm run start:tailnet` also accepts this Mac's own Tailscale name and its `https` origin, reached through `tailscale serve`. Only devices on the owner's tailnet can reach it.
 - `POST /api/run` needs `Content-Type: application/json` and a same-origin `Origin`. That stops another website open in the browser from making the Mac run code (CSRF).
 - Each submission gets its own temp dir under the system temp folder. The dir is deleted afterwards.
 - Compile timeout is 30 s. Each run is capped at 2 s. On timeout the whole process group is killed.
@@ -46,8 +46,10 @@ func transform(_ array: [Int]) -> [Int] {
 - The compiled program runs under `sandbox-exec` (macOS Seatbelt) with no network, no fork, no file writes outside its temp dir, and no reads under `/Users`. `sandbox-exec` is deprecated but works on macOS 27. This is defence in depth, not a promise.
 - One compile at a time. Later submissions queue, at most 4 waiting.
 
+What was built after this plan (coach, autocomplete, lint, new levels from Claude, the levels map) is described in the README.
+
 ## Later (not in this spike)
 
-- The WebAssembly path: a swift.org toolchain plus a matching Swift SDK for WebAssembly, then `swift build --swift-sdk …` on the server and the `.wasm` run in the page. This needs the owner's go-ahead to install.
+- The WebAssembly path: a swift.org toolchain plus a matching Swift SDK for WebAssembly, then `swift build --swift-sdk …` on the server and the `.wasm` run in the page. It needs a go-ahead to install them.
 - Real game rules: levels, allowed operations, scoring.
 - A real editor (CodeMirror or Monaco), with diagnostics shown inline.

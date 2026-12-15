@@ -24,6 +24,19 @@ const LOCAL_HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 // Opt-in: hosts reached through an HTTPS reverse proxy on this Mac, e.g. `tailscale serve`
 // (npm run start:tailnet). The server itself still binds 127.0.0.1 only.
 const PROXY_HOSTS = (process.env.GAME_PROXY_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean);
+// --tailnet: also accept this Mac's own Tailscale name (from `tailscale status`) on PORT.
+if (process.argv.includes('--tailnet')) {
+  try {
+    const { execFileSync } = await import('node:child_process');
+    const self = JSON.parse(execFileSync('tailscale', ['status', '--json'], { encoding: 'utf8', timeout: 5000 })).Self;
+    const name = String(self?.DNSName || '').replace(/\.$/, '');
+    if (!name) throw new Error('no DNS name');
+    PROXY_HOSTS.push(`${name}:${PORT}`);
+  } catch (e) {
+    console.error(`--tailnet: could not read this machine's Tailscale name (${e.message}). Set GAME_PROXY_HOSTS instead.`);
+    process.exit(1);
+  }
+}
 const ALLOWED_HOSTS = new Set([...LOCAL_HOSTS, ...PROXY_HOSTS]);
 const ALLOWED_ORIGINS = new Set([...LOCAL_HOSTS.map((h) => `http://${h}`), ...PROXY_HOSTS.map((h) => `https://${h}`)]);
 
