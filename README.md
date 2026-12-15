@@ -87,3 +87,7 @@ Settings: `PORT` (default 8137), `GAME_COACH_MODEL` (default `sonnet`), `GAME_PR
 
 - The WebAssembly path from the brief: compile to `.wasm` with a swift.org toolchain and run it in the browser, so player code never runs as a native process.
 - Rules beyond "match every test": allowed operations, scoring.
+
+## Licence
+
+MIT. See `LICENSE`.

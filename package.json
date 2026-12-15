@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Browser game where the player writes Swift to transform arrays; the Mac compiles it.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"
