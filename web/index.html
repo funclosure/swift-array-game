@@ -134,7 +134,7 @@ h1,h2,h3,p{margin:0}
 .hint code{color:#fff}
 
 .out{padding:14px;display:flex;flex-direction:column;gap:10px}
-.tabpane{display:flex;flex-direction:column;gap:10px}
+.tabpane{display:flex;flex-direction:column;gap:10px;flex:1 0 auto}
 .tabpane[hidden]{display:none}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px -2px 2px}
 .tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:6px 10px 8px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer}
@@ -186,9 +186,10 @@ h1,h2,h3,p{margin:0}
 .msg.coach ul{margin:0 0 6px;padding-left:20px;display:grid;gap:6px}
 .msg.coach code{font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px}
 .msg.coach .meta{color:var(--muted);font-size:12px;margin:6px 0 0}
+pre.snip.tcode{white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0 4px}
 pre.snip{margin:4px 0 8px;background:var(--code);color:var(--code-ink);border-radius:8px;padding:8px 12px;font:13px/20px var(--mono);overflow:auto;white-space:pre}
-.ask{display:flex;gap:6px}
-.ask input{flex:1;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px;font:16px var(--sans)}
+.ask{display:flex;gap:6px;margin-top:auto}
+.ask input{flex:1;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:16px var(--sans)}
 .ask input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .coach-actions{display:flex;gap:6px}
 .check{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;margin:8px 0 6px}
@@ -220,7 +221,7 @@ pre.snip{margin:4px 0 8px;background:var(--code);color:var(--code-ink);border-ra
 @media(min-width:1000px){
   /* top:-14px reaches the pane's edge through its padding, so nothing shows above the pinned bar */
   .tpin{position:sticky;top:-14px;z-index:3;margin:-10px 0 -4px;padding:10px 0 4px;background:var(--panel)}
-  .msg,.case{scroll-margin-top:60px}
+  .msg,.case{scroll-margin-top:60px;scroll-margin-bottom:76px}
 }
 .case{border:1px solid var(--line);border-radius:12px;display:grid}
 .chead{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 12px;border:0;border-radius:12px;background:none;color:inherit;
@@ -230,6 +231,7 @@ pre.snip{margin:4px 0 8px;background:var(--code);color:var(--code-ink);border-ra
 .case.open .peek{display:none}
 .cbody{display:grid;gap:6px;padding:2px 12px 10px 34px}
 .cbody[hidden]{display:none}
+@media(max-width:700px){.cbody{padding-left:12px}}
 .badge{font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
 .badge.pass{background:var(--pass-bg);color:var(--pass)}
 .badge.fail,.badge.crash,.badge.timeout{background:var(--fail-bg);color:var(--fail)}
@@ -286,7 +288,8 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
 .status.busy::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
 /* coach */
 .coach-actions{gap:6px}
-@media(min-width:1000px){.ask{position:sticky;bottom:-14px;background:var(--coach-bg);padding:8px 0 2px;margin-bottom:-2px;z-index:1}}
+/* The coach's input stays at the bottom of the pane, like the box in a chat. */
+@media(min-width:1000px){.ask{position:sticky;bottom:-14px;z-index:3;margin-bottom:-14px;padding:10px 0 14px;background:var(--panel);border-top:1px solid var(--line)}}
 .ask input{height:34px}
 .note.typing{display:flex;align-items:center;gap:8px;color:var(--muted)}
 .dots{display:inline-flex;gap:3px}
@@ -499,12 +502,12 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
         </span>
       </div>
       <div id="thread" class="thread" aria-live="polite"></div>
-      <form class="ask" id="askForm" autocomplete="off">
-        <input id="askInput" type="text" placeholder="Ask the coach a follow-up…" aria-label="Ask the coach" maxlength="2000">
-        <button class="btn coachbtn icon-only" id="askBtn" type="submit" title="Ask" aria-label="Ask"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-        <button class="btn quiet icon-only" id="newChat" type="button" title="Clear the conversation" aria-label="Clear the conversation"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
-      </form>
     </div>
+    <form class="ask" id="askForm" autocomplete="off" data-engine="mac" hidden>
+      <input id="askInput" type="text" placeholder="Ask the coach a follow-up…" aria-label="Ask the coach" maxlength="2000">
+      <button class="btn coachbtn icon-only" id="askBtn" type="submit" title="Ask" aria-label="Ask"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      <button class="btn quiet icon-only" id="newChat" type="button" title="Clear the conversation" aria-label="Clear the conversation"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+    </form>
     </div>
     <div id="tab-methods" class="tabpane" hidden><div id="methods"></div></div>
   </section>
@@ -846,6 +849,13 @@ function markLines(diags) {
   }
   paint();
 }
+const swiftArray = (a) => '[' + a.join(', ') + ']';
+// The check a test makes, written as Swift you could paste under your function.
+function testSwift(r) {
+  const how = r.status === 'pass' ? 'passes' : r.status === 'fail' ? 'fails: result is ' + swiftArray(r.actual)
+    : r.status === 'timeout' ? 'never returned' : 'crashed before returning';
+  return `let result = transform(${swiftArray(r.input)})\nassert(result == ${swiftArray(r.expected)})\n// ${how}`;
+}
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 // One test: a line you can click to open. Tests that did not pass start open.
 function caseHTML(r, i) {
@@ -854,7 +864,8 @@ function caseHTML(r, i) {
   const printed = r.output ? r.output.replace(/\n$/, '') : '';
   const open = r.status !== 'pass';
   const yours = tiles(r.actual, r.status === 'fail' ? r.expected : null);
-  let h = `<div class="mini"><span>Input</span><div class="tiles">${tiles(r.input)}</div></div>`;
+  let h = `<pre class="snip tcode">${hlLine(testSwift(r))}</pre>`;
+  h += `<div class="mini"><span>Input</span><div class="tiles">${tiles(r.input)}</div></div>`;
   h += `<div class="mini"><span>Yours</span><div class="tiles">${yours}</div></div>`;
   h += `<div class="mini"><span>Target</span><div class="tiles">${tiles(r.expected)}</div></div>`;
   if (r.status === 'timeout') h += `<p class="note">Stopped after ${engine === 'mac' ? '2 seconds' : '10 million steps'}. Is there a loop that never ends?</p>`;
