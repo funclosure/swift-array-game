@@ -669,8 +669,8 @@ code.addEventListener('keydown', (e) => {
     e.preventDefault();
     const before = value.slice(lineStart, s);
     const indent = before.match(/^\s*/)[0];
-    const open = before.trimEnd().endsWith('{');
-    const closeNext = value.slice(t).match(/^\s*\}/);
+    const open = /\{(?:[^{}]*\sin)?$/.test(before.trimEnd()); // "{" or a closure's "{ x in"
+    const closeNext = value.slice(t).match(/^[ \t]*\}/); // "{|}" on one line; a brace on a later line is someone else's
     if (open && closeNext) {
       code.setRangeText('\n' + indent + '    \n' + indent, s, t, 'start');
       code.setSelectionRange(s + indent.length + 5, s + indent.length + 5);
@@ -783,6 +783,8 @@ function select(id) {
   code.value = store.get('code:' + current.id, STARTER);
   $('hint').hidden = true;
   $('hint').innerHTML = current.hint;
+  $('hintBtn').setAttribute('aria-pressed', 'false');
+  $('hintBtn').querySelector('.lbl').textContent = 'Hint';
   marks.clear(); if (typeof clearLint === 'function') { clearLint(); scheduleLint(50); } paint(); renderLevels();
   setStatus('idle', 'Write <code>transform(_:)</code>, then press Run.');
   $('results').innerHTML = '';
