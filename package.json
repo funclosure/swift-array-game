@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "node server/index.mjs",
-    "start:tailnet": "node server/index.mjs --tailnet"
+    "start:tailnet": "node server/index.mjs --tailnet",
+    "demo": "node demo/demo.mjs"
   }
 }

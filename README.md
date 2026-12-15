@@ -74,6 +74,7 @@ server/lsp.mjs      autocomplete via one long-lived sourcekit-lsp
 server/lint.mjs     swift-format and SwiftLint hints, Format
 server/coach.mjs    tips, suggested code and follow-ups via claude -p
 server/designer.mjs new levels from Claude, checked by running its reference
+demo/               records the demo video: Claude plays the game in headless Chrome
 docs/               the original brief and the plan for this first version
 ```
 
@@ -82,6 +83,10 @@ Opened without the server (for example as a static file), the page falls back to
 Levels made by Claude are saved in `data/generated-levels.json` (gitignored). Progress, code and history live in the browser's `localStorage`.
 
 Settings: `PORT` (default 8137), `GAME_COACH_MODEL` (default `sonnet`), `GAME_PROXY_HOSTS`.
+
+### Recording the demo video
+
+With the game running, `npm run demo` plays it from the title card to a freshly made level and writes `demo/out/swift-array-game-demo.mp4` (1080p, about two and a half minutes). It needs Google Chrome and `ffmpeg`, and nothing from npm: `demo/recorder.mjs` sends real mouse and key events over the DevTools protocol, saves the screencast frames, and joins them with ffmpeg. Nothing is mocked, so the coach's answers and the new level differ in every take. Slow waits are sped up, and the answer to the new level is checked off camera before it is typed. `FROM=<scene>` and `UNTIL=<scene>` record part of it (`mirror`, `double`, `evens`, `running`, `coach`, `newlevel`).
 
 ## Not done yet
 
