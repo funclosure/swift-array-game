@@ -202,11 +202,34 @@ pre.snip{margin:4px 0 8px;background:var(--code);color:var(--code-ink);border-ra
 .diff .del span:not(.sg){opacity:.75}
 .diff-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .same-note{color:var(--muted);font-size:13px}
-#results{display:grid;gap:8px}
-.case{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
-.case.ok{padding:8px 12px}
-.chead{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+#results,#diags{display:grid;gap:8px}
+#results:empty,#diags:empty,#results[hidden]{display:none}
+/* The tests bar: a summary that folds the list away. In the one-screen layout it stays
+   pinned at the top of the pane while the tests and the coach scroll under it. */
+.tsum{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:8px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.tsum:hover{border-color:var(--muted)}
+.tsum b{font-weight:700}
+.tsum .chev,.chead .chev{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;color:var(--muted);transition:transform .15s}
+.tsum[aria-expanded=true] .chev,.chead[aria-expanded=true] .chev{transform:rotate(90deg)}
+.tdots{display:flex;gap:3px;flex-wrap:wrap}
+.tdots i{width:9px;height:9px;border-radius:3px;background:var(--pass)}
+.tdots i.fail,.tdots i.crash,.tdots i.timeout{background:var(--fail)}
+.tsum .tcount{color:var(--muted)}
+.tsum .more{margin-left:auto;color:var(--muted);font-size:13px;flex:none}
+@media(min-width:1000px){
+  /* top:-14px reaches the pane's edge through its padding, so nothing shows above the pinned bar */
+  .tpin{position:sticky;top:-14px;z-index:3;margin:-10px 0 -4px;padding:10px 0 4px;background:var(--panel)}
+  .msg,.case{scroll-margin-top:60px}
+}
+.case{border:1px solid var(--line);border-radius:12px;display:grid}
+.chead{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 12px;border:0;border-radius:12px;background:none;color:inherit;
+  font:inherit;font-size:14px;text-align:left;cursor:pointer;flex-wrap:wrap}
+.chead:hover{background:var(--s-quiet-hover)}
 .chead .tiles{min-height:0;gap:4px}
+.case.open .peek{display:none}
+.cbody{display:grid;gap:6px;padding:2px 12px 10px 34px}
+.cbody[hidden]{display:none}
 .badge{font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px}
 .badge.pass{background:var(--pass-bg);color:var(--pass)}
 .badge.fail,.badge.crash,.badge.timeout{background:var(--fail-bg);color:var(--fail)}
@@ -216,7 +239,6 @@ pre.snip{margin:4px 0 8px;background:var(--code);color:var(--code-ink);border-ra
 .mini .tile,.chead .tile{min-width:28px;height:28px;font-size:13px;border-radius:7px;padding:0 5px;box-shadow:inset 0 -3px 0 hsl(var(--h) 55% 52%)}
 .mini .empty,.chead .empty{padding:2px 7px;border-radius:7px;font-size:12px;color:var(--muted);border-width:1px;border-color:var(--line)}
 .note{color:var(--muted);font-size:14px}
-details.out-log summary{cursor:pointer;color:var(--muted);font-size:13px}
 pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.5;
   white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}
 
@@ -465,6 +487,9 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
     </div>
     <div id="tab-result" class="tabpane">
     <div class="status" id="status">Write <code>transform(_:)</code>, then press Run.</div>
+    <div id="diags"></div>
+    <div class="tpin" id="testsPin" hidden><button type="button" class="tsum" id="testsBar" aria-expanded="true" aria-controls="results"></button></div>
+    <div id="results"></div>
     <div class="coach" data-engine="mac" hidden>
       <div class="coach-head">
         <span><b>Coach</b> <span class="note">Claude reviews your code and the results</span></span>
@@ -480,7 +505,6 @@ pre.log{margin:4px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);b
         <button class="btn quiet icon-only" id="newChat" type="button" title="Clear the conversation" aria-label="Clear the conversation"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </form>
     </div>
-    <div id="results"></div>
     </div>
     <div id="tab-methods" class="tabpane" hidden><div id="methods"></div></div>
   </section>
@@ -787,7 +811,7 @@ function select(id) {
   $('hintBtn').querySelector('.lbl').textContent = 'Hint';
   marks.clear(); if (typeof clearLint === 'function') { clearLint(); scheduleLint(50); } paint(); renderLevels();
   setStatus('idle', 'Write <code>transform(_:)</code>, then press Run.');
-  $('results').innerHTML = '';
+  if (typeof clearTests === 'function') clearTests();
   if (typeof resetCoach === 'function') resetCoach();
   if (typeof renderMethods === 'function' && !$('tab-methods').hidden) renderMethods();
 }
@@ -813,7 +837,7 @@ function diagHTML(d, i) {
   return `<button type="button" class="diag ${d.severity}" data-i="${i}"><span class="sev">${d.severity}</span>${esc(d.message)}<div class="where">player.swift:${d.line}:${d.column}</div></button>`;
 }
 let shownDiags = [];
-$('results').addEventListener('click', (e) => { const b = e.target.closest('.diag'); if (b) { const d = shownDiags[b.dataset.i]; jump(d.line, d.column); } });
+$('diags').addEventListener('click', (e) => { const b = e.target.closest('.diag'); if (b) { const d = shownDiags[b.dataset.i]; jump(d.line, d.column); } });
 function markLines(diags) {
   marks.clear();
   for (const d of diags) {
@@ -822,30 +846,59 @@ function markLines(diags) {
   }
   paint();
 }
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+// One test: a line you can click to open. Tests that did not pass start open.
 function caseHTML(r, i) {
   const label = { pass: 'pass', fail: 'wrong', crash: 'crashed', timeout: 'too slow' }[r.status];
   const name = i === 0 ? 'Starting array' : 'Hidden test ' + i;
   const printed = r.output ? r.output.replace(/\n$/, '') : '';
-  if (r.status === 'pass') {
-    // Passing cases stay on one line; their print output is tucked away.
-    return `<div class="case ok"><div class="chead"><span class="badge pass">pass</span><span>${name}</span><div class="tiles">${tiles(r.actual)}</div><span class="ms">${r.ms} ms</span></div>` +
-      (printed ? `<details class="out-log"><summary>Printed ${printed.split('\n').length} line${printed.includes('\n') ? 's' : ''}</summary><pre class="log">${esc(printed)}</pre></details>` : '') + '</div>';
-  }
-  let h = `<div class="case"><div class="chead"><span class="badge ${r.status}">${label}</span><span>${name}</span><span class="ms">${r.ms} ms</span></div>`;
-  h += `<div class="mini"><span>Input</span><div class="tiles">${tiles(r.input)}</div></div>`;
-  h += `<div class="mini"><span>Yours</span><div class="tiles">${tiles(r.actual, r.status === 'fail' ? r.expected : null)}</div></div>`;
-  if (r.status !== 'pass') h += `<div class="mini"><span>Target</span><div class="tiles">${tiles(r.expected)}</div></div>`;
+  const open = r.status !== 'pass';
+  const yours = tiles(r.actual, r.status === 'fail' ? r.expected : null);
+  let h = `<div class="mini"><span>Input</span><div class="tiles">${tiles(r.input)}</div></div>`;
+  h += `<div class="mini"><span>Yours</span><div class="tiles">${yours}</div></div>`;
+  h += `<div class="mini"><span>Target</span><div class="tiles">${tiles(r.expected)}</div></div>`;
   if (r.status === 'timeout') h += `<p class="note">Stopped after ${engine === 'mac' ? '2 seconds' : '10 million steps'}. Is there a loop that never ends?</p>`;
   if (r.status === 'crash' && r.exit) h += `<p class="note">The program stopped (${esc(r.exit)}).</p>`;
   if (printed) h += `<div><p class="note">Printed</p><pre class="log">${esc(printed)}</pre></div>`;
   if (r.stderr) h += `<div><p class="note">Error output</p><pre class="log">${esc(r.stderr)}</pre></div>`;
-  return h + '</div>';
+  return `<div class="case${open ? ' open' : ''}"><button type="button" class="chead" aria-expanded="${open}">${CHEV}` +
+    `<span class="badge ${r.status}">${label}</span><span>${name}</span><span class="tiles peek">${yours}</span>` +
+    (printed && r.status === 'pass' ? '<span class="note">printed</span>' : '') + `<span class="ms">${r.ms} ms</span></button>` +
+    `<div class="cbody"${open ? '' : ' hidden'}>${h}</div></div>`;
 }
+// The list of tests sits above the coach and folds into its bar. The choice is remembered,
+// but a run with a test that did not pass always opens the list.
+let testsOpen = true;
+function showTests(results) {
+  const passed = results.filter((r) => r.status === 'pass').length;
+  testsOpen = passed < results.length || store.get('tests', 'open') !== 'closed';
+  $('testsBar').innerHTML = `${CHEV}<b>Tests</b><span class="tdots" aria-hidden="true">${results.map((r) => `<i class="${r.status}"></i>`).join('')}</span>` +
+    `<span class="tcount">${passed} of ${results.length} pass</span><span class="more"></span>`;
+  $('results').innerHTML = results.map(caseHTML).join('');
+  $('testsPin').hidden = false;
+  paintTests();
+}
+function paintTests() {
+  $('testsBar').setAttribute('aria-expanded', String(testsOpen));
+  $('testsBar').querySelector('.more').textContent = testsOpen ? 'Hide' : 'Show';
+  $('results').hidden = !testsOpen;
+}
+function clearTests() { $('results').innerHTML = ''; $('results').hidden = false; $('diags').innerHTML = ''; $('testsPin').hidden = true; }
+$('testsBar').addEventListener('click', () => { testsOpen = !testsOpen; store.set('tests', testsOpen ? 'open' : 'closed'); paintTests(); });
+$('results').addEventListener('click', (e) => {
+  const head = e.target.closest('.chead');
+  if (!head) return;
+  const box = head.parentElement, open = !box.classList.contains('open');
+  box.classList.toggle('open', open);
+  head.setAttribute('aria-expanded', String(open));
+  box.querySelector('.cbody').hidden = !open;
+});
 function showCompileFailure(diags, message, raw) {
   shownDiags = diags;
   markLines(diags);
   setStatus('fail', esc(message));
-  $('results').innerHTML = diags.map(diagHTML).join('') +
+  clearTests();
+  $('diags').innerHTML = diags.map(diagHTML).join('') +
     (raw ? `<details${diags.length ? '' : ' open'}><summary class="note">Full compiler output</summary><pre class="log">${esc(raw)}</pre></details>` : '');
   $('yoursRow').hidden = true;
   $('verdict').className = 'verdict lose';
@@ -873,7 +926,8 @@ function showResults(results, diags, timing) {
     $('verdict').className = 'verdict lose';
     $('verdict').innerHTML = `<span class="pill">${passed} of ${results.length} match</span>`;
   }
-  $('results').innerHTML = diags.map(diagHTML).join('') + results.map(caseHTML).join('');
+  $('diags').innerHTML = diags.map(diagHTML).join('');
+  showTests(results);
   document.querySelector('.out').scrollTop = 0;
 }
 const nCases = (n) => (n === 1 ? '1 error' : `${n} errors`);
