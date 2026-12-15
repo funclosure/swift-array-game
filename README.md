@@ -2,6 +2,9 @@
 
 A browser game where you learn Swift by transforming arrays. Each level shows a starting array and a target. You write `transform(_:)`, and your Mac compiles and runs it against the level's tests.
 
+https://github.com/user-attachments/assets/0050ba41-d2e9-4c84-92eb-5eb5e2a7eb40
+
+
 It's a local tool for one Mac. A small Node server compiles your code with Xcode's `swiftc`, runs it in a macOS sandbox, and the page shows compiler errors or each test's result as coloured tiles.
 
 ```swift
